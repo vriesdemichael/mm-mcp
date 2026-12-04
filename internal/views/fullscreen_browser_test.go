@@ -226,7 +226,7 @@ func TestAnImageAHostDoesNotAnswerStaysOpenInItsPost(t *testing.T) {
 	}
 }
 
-// A host that lists inline alone, as VS Code does, is never asked.
+// A host that lists inline alone, as VS Code did at 1.145, is never asked.
 func TestAHostWithoutFullscreenIsNotAsked(t *testing.T) {
 	h := openHost(t)
 	i := h.mount(showThread(map[string]any{"resources": tallImage(t), "modes": []string{"inline"}}))
