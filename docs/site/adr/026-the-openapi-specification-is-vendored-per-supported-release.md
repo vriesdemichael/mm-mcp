@@ -3,7 +3,7 @@ search:
   boost: 0.3
 ---
 
-# ADR-026: Each supported release's specification and route table are vendored, as reference
+# ADR-026: Each supported release's specification, route table and web app number are vendored, as reference
 
 For each supported release, three files are vendored under openapi/, built from a sparse clone of Mattermost's repository at the release's tag: the OpenAPI specification, mattermost-<stack>.json, the route table, routes-<stack>.json, and the web app's number, webapp-<stack>.json. Mattermost publishes no specification per release, so tools/openapi-spec builds each one as Mattermost's own build does, by concatenating the sources under api/v4/source in the order api/Makefile lists, and records the release in info.x-mattermost-release. The route table is every endpoint the release's router registers in server/channels/api4, read from the source with Go's parser: what the server serves, whatever the specification says. The release is read from the image tag in docker/<stack>/compose.yml and stated nowhere else. Where two source files define one path, their operations are merged and the merge is reported, so nothing the specification documents is lost.
 
