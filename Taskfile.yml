@@ -278,15 +278,33 @@ tasks:
     dir: docs
     # A release deploys to its line: its major from 1.0, its minor before. The
     # full version is an alias, and latest follows the newest line.
+    #
+    # mike leaves only a redirect at the site's root, and an llms.txt covers the
+    # addresses under its own, so an agent given the site's address finds none
+    # (#90). The last step puts the one this release built at the root as well,
+    # the same blob latest now serves, in a commit of its own on gh-pages; mike
+    # keeps what it did not write, and every release writes it again. One push
+    # at the end publishes all of it or none.
     cmd: |
+      set -e
       version="{{.VERSION}}"
       bare="${version#v}"
       major="${bare%%.*}"
       rest="${bare#*.}"
       minor="${rest%%.*}"
       if [ "$major" = "0" ]; then line="v0.${minor}"; else line="v${major}"; fi
-      uv run --frozen mike deploy --config-file ../mkdocs.yml --push --update-aliases --title "$version" "$line" "$version" latest
-      uv run --frozen mike set-default --config-file ../mkdocs.yml --push latest
+      uv run --frozen mike deploy --config-file ../mkdocs.yml --update-aliases --title "$version" "$line" "$version" latest
+      uv run --frozen mike set-default --config-file ../mkdocs.yml latest
+      llms="$(git rev-parse --verify "gh-pages:${line}/llms.txt")"
+      index="$(git rev-parse --absolute-git-dir)/gh-pages-root.index"
+      GIT_INDEX_FILE="$index" git read-tree gh-pages
+      GIT_INDEX_FILE="$index" git update-index --add --cacheinfo "100644,${llms},llms.txt"
+      tree="$(GIT_INDEX_FILE="$index" git write-tree)"
+      rm -f "$index"
+      if [ "$tree" != "$(git rev-parse "gh-pages^{tree}")" ]; then
+        git update-ref refs/heads/gh-pages "$(git commit-tree "$tree" -p gh-pages -m "llms.txt at the root is ${version}'s")"
+      fi
+      git push origin gh-pages
 
   # ------------------------------------------------------------------ build
 
