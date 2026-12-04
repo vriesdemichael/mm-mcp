@@ -144,7 +144,8 @@ following.
   server's address and tries to reach it, to see whether the application lets
   it: a request that carries no cookie, and your server's own icon, a public
   picture. It reads nothing of what comes back. It also tries an address that
-  never resolves. Its report holds no credential, post or person, and not your
+  never resolves. It asks to write to your clipboard, for copying its report.
+  Its report holds no credential, post or person, and not your
   server's address. It names the application, its version, and the address of
   the frame the application draws views in: an address inside a desktop
   application, and the application's own site where you use it in a browser.
