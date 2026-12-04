@@ -32,11 +32,19 @@ mm-mcp is a single binary for Linux, macOS and Windows, published with every
 
 === "Debian, Ubuntu, RHEL, Fedora"
 
-    The release has packages that put `mm-mcp` in `/usr/bin`:
+    The release has packages that put `mm-mcp` in `/usr/bin`. On Debian and
+    Ubuntu:
 
     ```bash
     curl -LO "https://github.com/vriesdemichael/mm-mcp/releases/latest/download/mm-mcp_<version>_linux_amd64.deb"
     sudo dpkg -i mm-mcp_<version>_linux_amd64.deb
+    ```
+
+    On RHEL and Fedora:
+
+    ```bash
+    curl -LO "https://github.com/vriesdemichael/mm-mcp/releases/latest/download/mm-mcp_<version>_linux_amd64.rpm"
+    sudo dnf install ./mm-mcp_<version>_linux_amd64.rpm
     ```
 
 Each puts `mm-mcp` on your `PATH`, and `brew upgrade`, `winget upgrade` and
@@ -125,9 +133,10 @@ Download the `.mcpb` bundle for your machine from the
 such as `mm-mcp_<version>_darwin_arm64.mcpb` for an Apple silicon Mac or
 `mm-mcp_<version>_windows_amd64.mcpb` for Windows, and open it. Claude Desktop
 asks for the address and a token, which you leave empty once `mm-mcp login`
-keeps one ([above](#get-a-token)); whether to allow posting; whether mm-mcp asks
-as well, off unless you turn it on; whether to mark posts as written with AI;
-and where to save files. Claude Desktop's own approval of each tool call
+keeps one ([above](#get-a-token)), and offers the other
+[settings](configuration.md), such as whether to allow posting and whether
+mm-mcp asks as well, off unless you turn it on. Claude Desktop's own approval of
+each tool call
 decides whether a post goes ahead. mm-mcp's question has been tried in the
 Claude desktop app only in its Code tab, where Claude Code declines it without
 showing it, so leave asking off unless the `diagnose` tool, with

@@ -114,8 +114,9 @@ logged in to Mattermost approves it.
 
 ## What it costs the server
 
-mm-mcp sends its requests one at a time, never in parallel, and caches nothing
-between tool calls. A tool call makes a small number of API requests: about
+mm-mcp sends its requests one at a time, never in parallel, and keeps nothing
+between tool calls but the pictures a view shows, for ten minutes. A tool call
+makes a small number of API requests: about
 five to read a channel; for a search, one plus one for each channel and team in
 the results; about a dozen for a post, across checking and posting. On a `429`
 response, it waits as `Retry-After` indicates, up to ten seconds and at most
