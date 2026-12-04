@@ -203,9 +203,13 @@ func TestTheWebAppsNumberIsReadWithWhereItIsDefined(t *testing.T) {
 		"no value":   `{"release": "11.7.11", "notify_all_members": {"file": "constants.tsx", "line": 3}}`,
 		"no release": `{"notify_all_members": {"value": 5, "file": "constants.tsx", "line": 3}}`,
 		"no source":  `{"release": "11.7.11", "notify_all_members": {"value": 5}}`,
+		"not JSON":   `NOTIFY_ALL_MEMBERS: 5,`,
 	} {
 		if webApp, err := apisurface.LoadWebApp(write(t, "webapp.json", content)); err == nil {
 			t.Errorf("%s: read %+v", name, webApp)
 		}
+	}
+	if webApp, err := apisurface.LoadWebApp(filepath.Join(t.TempDir(), "webapp.json")); err == nil {
+		t.Errorf("a file that is not there: read %+v", webApp)
 	}
 }
