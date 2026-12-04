@@ -103,6 +103,12 @@ The mm-mcp plugin sets up the server. With mm-mcp installed with a package
 manager ([above](#install)), in Claude Code:
 
 ```text
+/plugin install mm-mcp --marketplace vriesdemichael/mm-mcp
+```
+
+That takes Claude Code 2.1.275 or later. Before it, add the marketplace first:
+
+```text
 /plugin marketplace add vriesdemichael/mm-mcp
 /plugin install mm-mcp@mm-mcp
 ```
