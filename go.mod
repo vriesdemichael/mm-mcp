@@ -6,7 +6,7 @@ toolchain go1.27.4
 
 require (
 	github.com/google/jsonschema-go v0.4.3
-	github.com/gorilla/websocket v1.5.3
+	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
 	github.com/mattermost/mattermost/server/public v0.4.4-0.20260924051158-3acb3a7f684d
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	github.com/zalando/go-keyring v0.2.8
