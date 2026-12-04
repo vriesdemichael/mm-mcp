@@ -94,6 +94,12 @@ Or, for Claude Code, the plugin, which asks for the address and a token you can
 leave empty after `mm-mcp login`:
 
 ```text
+/plugin install mm-mcp --marketplace vriesdemichael/mm-mcp
+```
+
+That takes Claude Code 2.1.275 or later; before it, in two steps:
+
+```text
 /plugin marketplace add vriesdemichael/mm-mcp
 /plugin install mm-mcp@mm-mcp
 ```

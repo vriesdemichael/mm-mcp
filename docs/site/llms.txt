@@ -30,7 +30,7 @@ Add it the way the person's MCP client adds a stdio server, as that client's own
 
 mm-mcp also ships, for the person to install themselves:
 
-- a Claude Code plugin: `/plugin marketplace add vriesdemichael/mm-mcp`, then `/plugin install mm-mcp@mm-mcp`. Use it or add the server yourself, not both.
+- a Claude Code plugin: `/plugin install mm-mcp --marketplace vriesdemichael/mm-mcp` in Claude Code 2.1.275 or later, and before it `/plugin marketplace add vriesdemichael/mm-mcp`, then `/plugin install mm-mcp@mm-mcp`. Use it or add the server yourself, not both.
 - a Claude Desktop bundle: the `.mcpb` file for their machine from https://github.com/vriesdemichael/mm-mcp/releases/latest, opened in Claude Desktop, with the token left empty. mm-mcp must still be installed with a package manager for `mm-mcp login`.
 
 The other settings, such as allowing writes, are environment variables too: https://vriesdemichael.github.io/mm-mcp/latest/configuration/
