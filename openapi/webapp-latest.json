@@ -1,0 +1,8 @@
+{
+ "release": "11.11.1",
+ "notify_all_members": {
+  "value": 5,
+  "file": "webapp/channels/src/utils/constants.tsx",
+  "line": 1520
+ }
+}

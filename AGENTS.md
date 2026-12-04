@@ -78,7 +78,7 @@ never your own.
 | `internal/fileview` | turns an attached file into text or an image a model can use |
 | `internal/views` | the MCP Apps view page, the client check's page, their catalogs, and the official bridge their browser tests run them in |
 | `internal/network` | the one HTTP transport, with the unit-test network block |
-| `internal/apisurface` | reads the vendored specifications and route tables: matching, parameters, release differences |
+| `internal/apisurface` | reads the vendored specifications, route tables and web app numbers: matching, parameters, release differences |
 | `internal/adr` | reads the decision records and renders their index |
 | `internal/teststack` | how the live-test instances are named, found and bootstrapped |
 | `internal/testclients` | installs and finds the MCP clients the client tests drive |
@@ -88,7 +88,7 @@ never your own.
 | `tests/live` | the live suite (build tag `live`), and the client tests (`live` and `clients`) |
 | `tests/live/clients` | the driver that operates the clients over CDP, and VS Code's scripted model extension |
 | `tools/` | one Go command per directory, each with its reason in its package comment |
-| `openapi/` | the vendored specification and route table of each supported release, as reference |
+| `openapi/` | the vendored specification, route table and web app number of each supported release, as reference |
 | `docker/` | the compose file of each live-test stack, `latest` and `esr`, and its settings |
 | `mcpb/` | the `.mcpb` bundle's manifest template; server.json's variables are written from it |
 

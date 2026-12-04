@@ -59,3 +59,22 @@ func TestADocumentWithoutPathsIsRefused(t *testing.T) {
 		t.Fatal("a document without paths was accepted")
 	}
 }
+
+func TestTheWebAppsNumberIsReadWithItsLine(t *testing.T) {
+	t.Parallel()
+	source := "export const Constants = {\n    MAX_POST_LEN: 4000,\n    NOTIFY_ALL_MEMBERS: 5,\n    ALLOW_EDIT_POST_ALWAYS: 'always',\n};\n"
+	value, line, err := NotifyAllMembers(source)
+	if err != nil || value != 5 || line != 3 {
+		t.Fatalf("got %d at line %d, %v; want 5 at line 3", value, line, err)
+	}
+	for name, source := range map[string]string{
+		"defined nowhere":    "export const Constants = {\n    MAX_POST_LEN: 4000,\n};\n",
+		"defined twice":      "    NOTIFY_ALL_MEMBERS: 5,\n    NOTIFY_ALL_MEMBERS: 6,\n",
+		"not a whole number": "    NOTIFY_ALL_MEMBERS: Limits.notifyAll,\n",
+		"only used":          "if (count > Constants.NOTIFY_ALL_MEMBERS) {\n",
+	} {
+		if value, _, err := NotifyAllMembers(source); err == nil {
+			t.Errorf("%s: read %d from a source that does not define the number once", name, value)
+		}
+	}
+}

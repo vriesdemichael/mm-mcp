@@ -186,3 +186,26 @@ func TestAnOperationIdOnTwoRoutesHasTheParametersOfBoth(t *testing.T) {
 		}
 	}
 }
+
+func TestTheWebAppsNumberIsReadWithWhereItIsDefined(t *testing.T) {
+	t.Parallel()
+	webApp, err := apisurface.LoadWebApp(write(t, "webapp.json",
+		`{"release": "11.7.11", "notify_all_members": {"value": 5, "file": "webapp/channels/src/utils/constants.tsx", "line": 1492}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if webApp.Release != "11.7.11" || webApp.NotifyAllMembers != 5 || webApp.Source != "webapp/channels/src/utils/constants.tsx:1492" {
+		t.Fatalf("got %+v", webApp)
+	}
+	// A file that leaves the number out must not read as a number of 0.
+	for name, content := range map[string]string{
+		"no number":  `{"release": "11.7.11"}`,
+		"no value":   `{"release": "11.7.11", "notify_all_members": {"file": "constants.tsx", "line": 3}}`,
+		"no release": `{"notify_all_members": {"value": 5, "file": "constants.tsx", "line": 3}}`,
+		"no source":  `{"release": "11.7.11", "notify_all_members": {"value": 5}}`,
+	} {
+		if webApp, err := apisurface.LoadWebApp(write(t, "webapp.json", content)); err == nil {
+			t.Errorf("%s: read %+v", name, webApp)
+		}
+	}
+}
