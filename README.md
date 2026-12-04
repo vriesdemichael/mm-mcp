@@ -24,7 +24,7 @@ the plan.
 
 A reply your agent drafted, waiting for you to post, change or discard, and a
 thread you asked to see, as an AI app that shows views shows them
-([try them live](https://vriesdemichael.github.io/mm-mcp/views/)):
+([try them live](https://vriesdemichael.github.io/mm-mcp/latest/views/)):
 
 <p>
 <picture>
