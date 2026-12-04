@@ -105,6 +105,16 @@ setting left empty, counts as unset.
     ([ADR-031](adr/031-a-message-is-checked-before-it-is-posted.md)).
     `false` leaves it out.
 
+    ![A post marked as written with AI in Mattermost's web app: a sparkle beside the post's time, which says AI-generated under the pointer](assets/mattermost/ai-generated-light.png#only-light){ width="746" }
+    ![A post marked as written with AI in Mattermost's web app: a sparkle beside the post's time, which says AI-generated under the pointer](assets/mattermost/ai-generated-dark.png#only-dark){ width="746" }
+
+    The second post carries the marker, the third does not, in the web app
+    of Mattermost 11.11. Mattermost's API reference does not describe the
+    marker; it is the post property `ai_generated_by`, holding the id of the
+    user the text was written for, which
+    [Mattermost's source](https://github.com/mattermost/mattermost/blob/3acb3a7f684d11ccfcec4e5bd11c79f64e3eabf9/server/public/model/post.go#L108-L109)
+    defines.
+
 `MM_MCP_POST_FROM_VIEWS`
 :   Optional, `true` by default. In an AI app that shows mm-mcp's views, a post
     the model proposes with `propose_post` shows as it will be posted, with
