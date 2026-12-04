@@ -42,6 +42,7 @@ In a client that renders MCP Apps views, mm-mcp shows the person what they asked
 - `show` with kind `thread` shows a thread, and with kind `unreads` what is unread for the person. Call it when they ask to see something, once you have found it, never to read for yourself. In a client without views it says nothing was shown: then answer in words.
 - `create_post`, `dm` and `group_message` show the post as posted.
 - `propose_post` saves a post as the person's draft, for them to send themselves: use it when they should have the last word. In a client with views they post, change or discard it in the view; in one without, it waits in their Mattermost message box, and the answer links it. Learn what they did from Mattermost, with `list_drafts` or by reading the channel, rather than proposing it again.
+- `check_views` shows what the client lets a view do. Call it when the person asks why a view shows no pictures, buttons or links.
 - `MM_MCP_POST_FROM_VIEWS=false` takes Post out of the view, for a client that cannot be trusted to keep the view's own tool from its model.
 
 ## Finding out what a client does with views

@@ -867,11 +867,11 @@ For example, deleting a post that started a thread of 12 replies, without
 
 !!! warning "Refused"
 
-    delete_post did not run: it deletes 13 posts, your post in ~Town Square,
-    which begins “Who is in for the release party on Friday? I'll book a table”,
-    and the 12 replies in its thread, other people's included, and the call left
-    the number out. Consider whether the person meant to delete all of them. If
-    they did, call again with deletes: 13. If not, leave it, or ask the person
+    delete_post did not run: it deletes 13 posts, your post in ~Town Square:
+    “Who is in for the release party on Friday? I'll book a table”, and the 12
+    replies in its thread, other people's included, and the call left the number
+    out. Consider whether the person meant to delete all of them. If they did,
+    call again with deletes: 13. If not, leave it, or ask the person
 
 A thirteenth reply arriving before the model calls again with `deletes: 13`
 gets the same refusal, with 14.
