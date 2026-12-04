@@ -1,18 +1,20 @@
 // Command openapi-spec vendors what each supported Mattermost release says and
-// does at its API (ADR-026).
+// does at its API, and the number mm-mcp copies from its web app (ADR-026).
 //
-//	go run ./tools/openapi-spec refresh   # write openapi/mattermost-<stack>.json and openapi/routes-<stack>.json
+//	go run ./tools/openapi-spec refresh   # write openapi/mattermost-<stack>.json, openapi/routes-<stack>.json and openapi/webapp-<stack>.json
 //	go run ./tools/openapi-spec check     # fail when a vendored file is not its stack's release
 //
-// Both come from Mattermost's repository at the tag each test stack runs, read
+// All come from Mattermost's repository at the tag each test stack runs, read
 // from a sparse clone under .tmp/. The specification: Mattermost does not
 // publish one per release; it keeps the sources under api/v4/source and builds
 // one document by concatenating them in the order api/Makefile lists, and this
 // does the same. The route table: every endpoint the release's own router
 // registers in server/channels/api4, which is what the server serves whatever
-// the specification says. The release is read from the image tag in
-// docker/<stack>/compose.yml and written into both files; it is stated nowhere
-// else.
+// the specification says. The web app's number: NOTIFY_ALL_MEMBERS in
+// webapp/channels/src/utils/constants.tsx, the member count above which the web
+// app asks before a message alerts a whole channel, which the server publishes
+// nowhere. The release is read from the image tag in docker/<stack>/compose.yml
+// and written into each file; it is stated nowhere else.
 //
 // `refresh` needs the network; `check` does not, and runs in quality:verify.
 package main
@@ -22,6 +24,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -59,7 +62,11 @@ func main() {
 			routes, err := routesFrom(dir)
 			fail(err)
 			fail(write(routesPath(stack), RouteTable{Release: tag, Routes: routes}))
-			fmt.Printf("Vendored Mattermost %s: %s and %s, %d routes.\n", tag, specPath(stack), routesPath(stack), len(routes))
+			webApp, err := webAppFrom(dir, tag)
+			fail(err)
+			fail(write(webAppPath(stack), webApp))
+			fmt.Printf("Vendored Mattermost %s: %s, %s and %s, %d routes, NOTIFY_ALL_MEMBERS %d.\n",
+				tag, specPath(stack), routesPath(stack), webAppPath(stack), len(routes), webApp.NotifyAllMembers.Value)
 		}
 		return
 	}
@@ -73,11 +80,14 @@ func main() {
 		if got := vendoredRoutesRelease(stack); got != want {
 			stale = append(stale, fmt.Sprintf("%s describes %q; the %s stack runs %s", routesPath(stack), got, stack, want))
 		}
+		if got := vendoredWebAppRelease(stack); got != want {
+			stale = append(stale, fmt.Sprintf("%s describes %q; the %s stack runs %s", webAppPath(stack), got, stack, want))
+		}
 	}
 	if len(stale) > 0 {
 		fail(fmt.Errorf("%s\nrun `task openapi:refresh`", strings.Join(stale, "\n")))
 	}
-	fmt.Println("Each vendored specification and route table describes the release its stack runs.")
+	fmt.Println("Each vendored specification, route table and web app number describes the release its stack runs.")
 }
 
 func fail(err error) {
@@ -189,16 +199,20 @@ func routesFrom(checkout string) ([]Route, error) {
 }
 
 // checkout is a sparse clone of Mattermost's repository at the release's tag,
-// holding only the API sources, under .tmp/ and reused by a later refresh.
+// holding only the API sources and the web app's constants, under .tmp/ and
+// reused by a later refresh. One an earlier refresh left without the web app's
+// constants is cloned again.
 func checkout(tag string) (string, error) {
 	dir := filepath.Join(".tmp", "mattermost-src", tag)
-	if _, err := os.Stat(filepath.Join(dir, "api", "Makefile")); err == nil {
+	_, apiErr := os.Stat(filepath.Join(dir, "api", "Makefile"))
+	_, webAppErr := os.Stat(filepath.Join(dir, filepath.FromSlash(webAppConstants)))
+	if apiErr == nil && webAppErr == nil {
 		return dir, nil
 	}
 	_ = os.RemoveAll(dir)
 	steps := [][]string{
 		{"clone", "--quiet", "--depth", "1", "--filter=blob:none", "--sparse", "--branch", "v" + tag, "https://github.com/mattermost/mattermost.git", dir},
-		{"-C", dir, "sparse-checkout", "set", "api", "server/channels/api4"},
+		{"-C", dir, "sparse-checkout", "set", "api", "server/channels/api4", path.Dir(webAppConstants)},
 	}
 	for _, args := range steps {
 		if out, err := exec.Command("git", args...).CombinedOutput(); err != nil {

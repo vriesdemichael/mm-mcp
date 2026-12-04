@@ -218,11 +218,11 @@ tasks:
   # ------------------------------------------------------------------ specification
 
   openapi:refresh:
-    desc: Vendor the OpenAPI specification of each stack's release (ADR-026). Needs the network
+    desc: Vendor the OpenAPI specification, route table and web app number of each stack's release (ADR-026). Needs the network
     cmd: go run ./tools/openapi-spec refresh
 
   openapi:verify:
-    desc: Fail when a vendored specification is not the release its stack runs
+    desc: Fail when a vendored file is not the release its stack runs
     cmd: go run ./tools/openapi-spec check
 
   # ------------------------------------------------------------------ docs

@@ -2,6 +2,7 @@
 // at its API, from the files under openapi/ (ADR-026, ADR-027): the
 // specification, for every parameter an operation takes and the release it
 // arrived in, and the route table, for what the release's router really serves.
+// It reads as well the number vendored from each release's web app.
 //
 // It answers three questions the governance tests and the live suite ask: which
 // operation a request was, which parameters an operation has, and how an
@@ -312,6 +313,46 @@ func LoadRoutes(path string) (*Routes, error) {
 // same place are the same route.
 func (r *Routes) Serves(method, path string) bool {
 	return r.served[method+" "+shape(path)]
+}
+
+// WebApp is what one release's web app holds that its server publishes
+// nowhere, and mm-mcp copies.
+type WebApp struct {
+	Release string
+	// NotifyAllMembers is the web app's NOTIFY_ALL_MEMBERS: it asks before a
+	// message alerts a channel, or a group in it, of more members than this.
+	NotifyAllMembers int64
+	// Source is the file and line of Mattermost's repository that defines it,
+	// at the release's tag.
+	Source string
+}
+
+// LoadWebApp reads what is vendored of a release's web app.
+func LoadWebApp(path string) (*WebApp, error) {
+	raw, err := os.ReadFile(path) //nolint:gosec // a vendored file in the repository
+	if err != nil {
+		return nil, err
+	}
+	var vendored struct {
+		Release          string `json:"release"`
+		NotifyAllMembers struct {
+			Value *int64 `json:"value"`
+			File  string `json:"file"`
+			Line  int    `json:"line"`
+		} `json:"notify_all_members"`
+	}
+	if err := json.Unmarshal(raw, &vendored); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	number := vendored.NotifyAllMembers
+	if vendored.Release == "" || number.Value == nil || number.File == "" || number.Line < 1 {
+		return nil, fmt.Errorf("%s: names no release, or no notify_all_members with its value, file and line", path)
+	}
+	return &WebApp{
+		Release:          vendored.Release,
+		NotifyAllMembers: *number.Value,
+		Source:           fmt.Sprintf("%s:%d", number.File, number.Line),
+	}, nil
 }
 
 func shape(path string) string {

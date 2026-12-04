@@ -23,7 +23,10 @@ import (
 // notifyAllMembers is the Mattermost web app's NOTIFY_ALL_MEMBERS: it asks
 // before sending a message that would alert a channel, or a group in it, of
 // more members than this. The server does not publish the number; the web
-// app's use_submit.tsx and use_groups.tsx hold it.
+// app's use_submit.tsx and use_groups.tsx hold it, and its constants.tsx
+// defines it, from which `task openapi:refresh` vendors it for each supported
+// release; TestTheConfirmationThresholdIsEachSupportedReleasesWebApps holds
+// this to what is vendored (ADR-026).
 const notifyAllMembers = 5
 
 // reachField is the argument of a tool that posts or edits in a channel.

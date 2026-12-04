@@ -28,6 +28,7 @@ A governance test asserts an invariant over everything of one kind the repositor
 - `TestEveryParameterOfACalledOperationIsAccountedFor`: every parameter and body field of a called operation is set, fixed or omitted with a reason.
 - `TestEveryToolArgumentSetsAParameterItCalls`: every argument a tool takes sets a parameter it declares, shapes the answer, or is checked against a count mm-mcp makes, saying how, and every declared argument is taken.
 - `TestEveryDifferenceBetweenSupportedReleasesIsHandled`: an operation that differs on the oldest supported release is handled, said so, and listed on the releases page.
+- `TestTheConfirmationThresholdIsEachSupportedReleasesWebApps`: the member count above which mm-mcp takes Mattermost to ask before a message alerts a channel is the web app's own, at each supported release's tag (ADR-026).
 - `TestOnlyAToolWhoseEveryCallThePersonSeesCarriesAView`: only a tool whose every call the person should see carries an MCP Apps view (ADR-022).
 - `TestAViewDrawsItsDataToolsOutputUnchanged`: every tool a view draws from answers exactly as the data tools it reads with, in each shape it answers in.
 - `TestEveryToolOnlyViewsCallIsForViewsAlone`: a tool marked for views alone is offered only to a client that renders views, and refuses one that does not, before Mattermost is reached.
