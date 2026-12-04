@@ -535,6 +535,11 @@ jobs:
       - name: Check a bundle with the official mcpb tool
         run: task release:bundles:verify
 
+      # The plugin is served from the repository as it stands, not built, so
+      # this checks all of it.
+      - name: Check the Claude Code plugin with Claude Code
+        run: task plugin:verify
+
       - name: Run the built binary
         run: |
           reported="$(dist/mm-mcp_linux_amd64_v1/mm-mcp version)"

@@ -53,13 +53,17 @@ task docs:adr-index
 task docs:record-views
 task docs:view-pictures
 task openapi:refresh
+task plugin:verify
 ```
 
 `test:live` starts this checkout's Mattermost if needed. `test:browser` drives every browser on the machine, Playwright's Chromium included, which it installs with Node. `test:views` runs the MCP Apps view page in Chromium inside the official MCP Apps bridge, which it bundles with Node. `test:clients` runs the views in Goose and VS Code at their pinned versions, which it installs, with a scripted model; on Linux without a display it uses Xvfb. `quality:verify` is every
 static gate but one, golangci-lint included; govulncheck (`quality:vulncheck`)
 runs in CI only, because its answer comes from a vulnerability database it
 fetches (ADR-014). Run `docs:adr-index` after adding or removing a record,
-and `openapi:refresh` after a stack's image tag changes.
+and `openapi:refresh` after a stack's image tag changes. `plugin:verify`
+validates the Claude Code plugin with Claude Code at its pinned version, which
+it fetches with Node, and installs it into a configuration under `.tmp/`,
+never your own.
 
 ## Layout
 

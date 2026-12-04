@@ -342,6 +342,22 @@ tasks:
       - npx --yes "@anthropic-ai/mcpb@${MCPB_VERSION}" unpack dist/mm-mcp_0.0.0_linux_amd64.mcpb .tmp/mcpb-check
       - npx --yes "@anthropic-ai/mcpb@${MCPB_VERSION}" validate .tmp/mcpb-check/manifest.json
 
+  plugin:verify:
+    desc: Validate the Claude Code plugin with Claude Code itself, and install it into a throwaway configuration. Needs Node and bash
+    # No sign-in is needed. Not --strict, which fails on the version the plugin
+    # leaves out on purpose: without one, an update follows the commits. The
+    # install is what holds the marketplace's source, the settings and the
+    # server's entry together, which validating alone does not: it passes a
+    # marketplace whose source is no directory.
+    env:
+      CLAUDE_CONFIG_DIR: '{{.ROOT_DIR}}/.tmp/claude-plugin-check'
+    cmds:
+      - rm -rf .tmp/claude-plugin-check
+      - npx --yes "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" plugin validate .
+      - npx --yes "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" plugin install mm-mcp --marketplace ./ --config mm_url=https://chat.example.com
+      - npx --yes "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" plugin details mm-mcp@mm-mcp | tee .tmp/claude-plugin-check/details.txt
+      - grep -qF "MCP servers (1)" .tmp/claude-plugin-check/details.txt
+
   pr:rebase:
     desc: Bring the branch up to date with next (ADR-011)
     cmds:
