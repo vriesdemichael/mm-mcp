@@ -40,9 +40,14 @@ const Server = "mattermost"
 
 // Bare is a tool's name without what a client puts before it: Goose names a
 // tool after its extension, as mattermost__show, and VS Code after the
-// server's own name, as mcp_mm-mcp_show.
+// server's own name, as mcp_mm-mcp_show, or since 1.146, whose agent host
+// runs the servers, after the name it was given for the server, as
+// mattermost-show.
 func Bare(name string) string {
 	if _, tool, ok := strings.Cut(name, "__"); ok {
+		return tool
+	}
+	if tool, ok := strings.CutPrefix(name, Server+"-"); ok {
 		return tool
 	}
 	if rest, ok := strings.CutPrefix(name, "mcp_"); ok {

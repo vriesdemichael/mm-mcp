@@ -127,7 +127,7 @@ func TestTheScriptsEdgesAnswerInWords(t *testing.T) {
 	if got := text(json.RawMessage(`42`)); got != "42" {
 		t.Errorf("a content that is neither text nor parts: %q", got)
 	}
-	for name, want := range map[string]string{"show": "show", "mattermost__read_post": "read_post", "mcp_mm-mcp_get_me": "get_me", "mcp_alone": "mcp_alone"} {
+	for name, want := range map[string]string{"show": "show", "mattermost__read_post": "read_post", "mcp_mm-mcp_get_me": "get_me", "mcp_alone": "mcp_alone", "mattermost-show": "show", "mattermost-read_post": "read_post", "other-show": "other-show"} {
 		if got := Bare(name); got != want {
 			t.Errorf("Bare(%q) = %q; want %q", name, got, want)
 		}

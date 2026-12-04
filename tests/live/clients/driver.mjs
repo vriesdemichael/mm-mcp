@@ -212,14 +212,23 @@ async function pickModel(page) {
   }, 1000);
 }
 
+// startServer leaves the server running. Since 1.148 VS Code's agent host
+// starts the servers of a chat itself, whatever chat.mcp.autostart says, and
+// offers a running one Stop Server alone: that is a server started, as much
+// as one this starts.
 async function startServer(page) {
   await runCommand(page, "MCP: List Servers");
   const server = page.locator(".quick-input-widget .monaco-list-row", { hasText: args.server }).first();
   await until(`the ${args.server} server in the list`, async () => server.isVisible());
   await server.click();
-  const start = page.locator(".quick-input-widget .monaco-list-row", { hasText: /Start Server|Restart Server/ }).first();
-  await until("the server's Start action", async () => start.isVisible());
-  await start.click();
+  const action = (name) => page.locator(".quick-input-widget .monaco-list-row", { hasText: name }).first();
+  const start = action(/Start Server|Restart Server/);
+  const running = action(/Stop Server/);
+  const found = await until("the server's Start or Stop action", async () => {
+    if (await start.isVisible()) return "start";
+    return (await running.isVisible()) && "running";
+  });
+  if (found === "start") await start.click();
   await page.keyboard.press("Escape");
 }
 
@@ -245,8 +254,8 @@ const commands = {
     const answeredBefore = answered(shown);
     await clients[args.client].type(page, args.message);
     if (args.approve) {
-      // Goose asks with Allow Once, VS Code with Allow in this Session.
-      // VS Code's is a link drawn as a button.
+      // Goose and VS Code ask with Allow Once, VS Code before 1.146 with
+      // Allow in this Session. VS Code's is a link drawn as a button.
       const allow = page.locator("button, a.monaco-button").filter({ hasText: /Allow Once|Allow in this Session/i }).last();
       try {
         await until("the client's approval of the call", async () => allow.isVisible());
