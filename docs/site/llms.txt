@@ -33,7 +33,7 @@ mm-mcp also ships, for the person to install themselves:
 - a Claude Code plugin: `/plugin marketplace add vriesdemichael/mm-mcp`, then `/plugin install mm-mcp@mm-mcp`. Use it or add the server yourself, not both.
 - a Claude Desktop bundle: the `.mcpb` file for their machine from https://github.com/vriesdemichael/mm-mcp/releases/latest, opened in Claude Desktop, with the token left empty. mm-mcp must still be installed with a package manager for `mm-mcp login`.
 
-The other settings, such as allowing writes, are environment variables too: https://vriesdemichael.github.io/mm-mcp/configuration/
+The other settings, such as allowing writes, are environment variables too: https://vriesdemichael.github.io/mm-mcp/latest/configuration/
 
 ## Views in the chat
 
@@ -46,10 +46,10 @@ In a client that renders MCP Apps views, mm-mcp shows the person what they asked
 
 ## Docs
 
-- [Installation](https://vriesdemichael.github.io/mm-mcp/installation/): installing, a credential, each client, first steps
-- [Logging in](https://vriesdemichael.github.io/mm-mcp/login/): `mm-mcp login`, every way it logs in, and what each failure means
-- [Configuration](https://vriesdemichael.github.io/mm-mcp/configuration/): every environment variable and command
-- [Tools](https://vriesdemichael.github.io/mm-mcp/tools/): every tool, and what each write states for mm-mcp to check
-- [Views](https://vriesdemichael.github.io/mm-mcp/views/): what each view shows the person, live, and why pressing Post in one is safe
-- [Security](https://vriesdemichael.github.io/mm-mcp/security/): what leaves the machine, credentials, and what an agent can do
-- [For administrators](https://vriesdemichael.github.io/mm-mcp/administrators/): letting mm-mcp in, and recognising it
+- [Installation](https://vriesdemichael.github.io/mm-mcp/latest/installation/): installing, a credential, each client, first steps
+- [Logging in](https://vriesdemichael.github.io/mm-mcp/latest/login/): `mm-mcp login`, every way it logs in, and what each failure means
+- [Configuration](https://vriesdemichael.github.io/mm-mcp/latest/configuration/): every environment variable and command
+- [Tools](https://vriesdemichael.github.io/mm-mcp/latest/tools/): every tool, and what each write states for mm-mcp to check
+- [Views](https://vriesdemichael.github.io/mm-mcp/latest/views/): what each view shows the person, live, and why pressing Post in one is safe
+- [Security](https://vriesdemichael.github.io/mm-mcp/latest/security/): what leaves the machine, credentials, and what an agent can do
+- [For administrators](https://vriesdemichael.github.io/mm-mcp/latest/administrators/): letting mm-mcp in, and recognising it

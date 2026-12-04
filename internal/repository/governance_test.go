@@ -485,3 +485,56 @@ func TestEveryTestTheSecurityPageNamesExists(t *testing.T) {
 		}
 	}
 }
+
+// siteLink is an address on the published site, up to where its text ends.
+var siteLink = regexp.MustCompile(`https://vriesdemichael\.github\.io/mm-mcp(/[A-Za-z0-9._~/#-]*)?`)
+
+// TestEveryLinkToTheSiteNamesAPageItPublishes holds every address on the
+// published site that the repository writes out to what the site serves (#90).
+// mike publishes each release under its line, with latest following the newest,
+// and only a redirect and llms.txt at the root: a page's address without latest
+// in it is a 404. llms.txt is served at the root as well as under latest, so its
+// links are these whole addresses, never relative ones.
+func TestEveryLinkToTheSiteNamesAPageItPublishes(t *testing.T) {
+	t.Parallel()
+	pages := filepath.Join(root, "docs", "site")
+	found := 0
+	walk(t, func(path string) {
+		rel, _ := filepath.Rel(root, path)
+		if !textFile.MatchString(filepath.ToSlash(rel)) || strings.Contains(rel, "node_modules") || strings.HasSuffix(path, "_test.go") {
+			return
+		}
+		for _, match := range siteLink.FindAllStringSubmatch(read(t, path), -1) {
+			found++
+			address, _, _ := strings.Cut(strings.TrimRight(match[1], "."), "#")
+			if address == "" || address == "/" || address == "/llms.txt" {
+				continue
+			}
+			page, ok := strings.CutPrefix(address, "/latest/")
+			if !ok {
+				t.Errorf("%s links %s, which the site does not serve: a page's address starts with /latest/", filepath.ToSlash(rel), match[0])
+				continue
+			}
+			if page == "" || page == "llms.txt" {
+				continue
+			}
+			name, ok := strings.CutSuffix(page, "/")
+			if _, err := os.Stat(filepath.Join(pages, filepath.FromSlash(name)+".md")); !ok || err != nil {
+				t.Errorf("%s links %s, and docs/site has no page %s.md", filepath.ToSlash(rel), match[0], name)
+			}
+		}
+	})
+	if found < 10 {
+		t.Fatalf("found %d links to the site; the scan has stopped matching", found)
+	}
+	llms := read(t, filepath.Join(pages, "llms.txt"))
+	links := regexp.MustCompile(`\]\(([^)]*)\)`).FindAllStringSubmatch(llms, -1)
+	if len(links) < 5 {
+		t.Fatalf("llms.txt has %d links; the scan has stopped matching", len(links))
+	}
+	for _, link := range links {
+		if !strings.HasPrefix(link[1], "https://") {
+			t.Errorf("llms.txt links %s; it is served at two addresses, so a link in it is a whole address", link[1])
+		}
+	}
+}
