@@ -278,6 +278,14 @@ func (c *clientRun) send(message string, args map[string]any) {
 	c.drive("send", all)
 }
 
+// approving is how a send goes in a client: VS Code asks the person before each
+// call of its model's, a tool that only reads included, now that its agent
+// host runs the chat, as seen at 1.149; Goose, in its default mode, before
+// none.
+func approving(client string) map[string]any {
+	return map[string]any{"approve": client == testclients.VSCode}
+}
+
 // script is the message that has the scripted model call a tool.
 func script(tool string, arguments map[string]any) string {
 	encoded, _ := json.Marshal(arguments)
@@ -345,7 +353,7 @@ func TestClientsShowAThreadAndItsViewLoadsTheRest(t *testing.T) {
 			run := startClient(t, client, personalAccessToken(t, admin, user.Id).Token, clientOptions{})
 			run.drive("ready", nil)
 
-			run.send(script("show", map[string]any{"kind": "thread", "post_id": root.Id, "limit": 2}), nil)
+			run.send(script("show", map[string]any{"kind": "thread", "post_id": root.Id, "limit": 2}), approving(client))
 			shown := run.drive("view", map[string]any{"text": root.Message})
 			mustContain(t, "the view", fmt.Sprint(shown["text"]), first.Message, "2 more replies")
 			if strings.Contains(fmt.Sprint(shown["text"]), last.Message) {
@@ -355,7 +363,7 @@ func TestClientsShowAThreadAndItsViewLoadsTheRest(t *testing.T) {
 			more := run.drive("press", map[string]any{"text": root.Message, "button": "2 more replies", "until": last.Message})
 			mustContain(t, "the view after more", fmt.Sprint(more["text"]), first.Message, last.Message)
 
-			run.send(script("read_post", map[string]any{"post_id": alone.Id}), nil)
+			run.send(script("read_post", map[string]any{"post_id": alone.Id}), approving(client))
 			for _, text := range run.drive("views", nil)["texts"].([]any) {
 				if strings.Contains(fmt.Sprint(text), alone.Message) {
 					t.Errorf("read_post left a view: %s", text)
@@ -381,7 +389,7 @@ func TestClientsRunTheCheckOfWhatTheyLetAViewDo(t *testing.T) {
 			run := startClient(t, client, personalAccessToken(t, admin, user.Id).Token, clientOptions{})
 			run.drive("ready", nil)
 
-			run.send(script("check_views", map[string]any{}), nil)
+			run.send(script("check_views", map[string]any{}), approving(client))
 			shown := run.drive("view", map[string]any{"text": "It has tried all it can on its own"})
 			text := fmt.Sprint(shown["text"])
 			t.Logf("%s:\n%s", client, text)
@@ -391,7 +399,7 @@ func TestClientsRunTheCheckOfWhatTheyLetAViewDo(t *testing.T) {
 			// the versions the tests pin: a client that changes shows here.
 			switch client {
 			case "vscode":
-				mustContain(t, "the check in VS Code", text, "Read a picture\nWorks", "Read a PDF\nWorks", "content, structuredContent and _meta all arrived", "display modes: inline\n")
+				mustContain(t, "the check in VS Code", text, "Read a picture\nWorks", "Read a PDF\nWorks", "content, structuredContent and _meta all arrived", "display modes: inline, fullscreen\n")
 			case "goose":
 				mustContain(t, "the check in Goose", text, "Missing: _meta", "Read a picture\nDoes not work", "Read a PDF\nDoes not work")
 			}
@@ -444,7 +452,7 @@ func TestClientsShowWhatIsUnreadAndMarkAChannelReadFromTheView(t *testing.T) {
 
 			run := startClient(t, client, personalAccessToken(t, admin, user.Id).Token, clientOptions{writes: true})
 			run.drive("ready", nil)
-			run.send(script("show", map[string]any{"kind": "unreads"}), nil)
+			run.send(script("show", map[string]any{"kind": "unreads"}), approving(client))
 			shown := run.drive("view", map[string]any{"text": channel.DisplayName})
 			// The view writes a team's name in capitals, as Mattermost's sidebar does.
 			mustContain(t, "the unread view", strings.ToLower(fmt.Sprint(shown["text"])), strings.ToLower(team.DisplayName), "2 unread", "mark read")
@@ -465,8 +473,8 @@ func TestClientsShowWhatIsUnreadAndMarkAChannelReadFromTheView(t *testing.T) {
 // A proposal is shown in every client as it will be posted, and Post in the
 // view posts it, through the tool only views call that changes something,
 // marked as written with AI; the draft goes with it (ADR-035). VS Code asks
-// the person before propose_post, a tool that writes, and not before the
-// view's press, which is theirs.
+// the person before propose_post, as before each call of its model's, and
+// not before the view's press, which is theirs.
 func TestClientsProposeAPostAndThePersonPostsItFromTheView(t *testing.T) {
 	for _, client := range testclients.Clients {
 		t.Run(client, func(t *testing.T) {
@@ -478,7 +486,7 @@ func TestClientsProposeAPostAndThePersonPostsItFromTheView(t *testing.T) {
 
 			run := startClient(t, client, personalAccessToken(t, admin, user.Id).Token, clientOptions{writes: true})
 			run.drive("ready", nil)
-			run.send(script("propose_post", map[string]any{"channel_id": channel.Id, "message": message}), map[string]any{"approve": client == testclients.VSCode})
+			run.send(script("propose_post", map[string]any{"channel_id": channel.Id, "message": message}), approving(client))
 			shown := run.drive("view", map[string]any{"text": message})
 			mustContain(t, "the proposal", fmt.Sprint(shown["text"]), "Drafted by your agent", channel.DisplayName, "Nothing is sent until you post it")
 			if posts := messagesIn(t, admin, channel.Id); len(posts) != 0 {
@@ -496,8 +504,7 @@ func TestClientsProposeAPostAndThePersonPostsItFromTheView(t *testing.T) {
 
 			// Discard in the view deletes the next proposal, and posts nothing.
 			second := "Never mind the " + word(t) + " notes."
-			// VS Code was told to allow propose_post for the session, so it asks no more.
-			run.send(script("propose_post", map[string]any{"channel_id": channel.Id, "message": second}), nil)
+			run.send(script("propose_post", map[string]any{"channel_id": channel.Id, "message": second}), approving(client))
 			run.drive("press", map[string]any{"text": second, "button": "^Discard$", "until": "Discarded"})
 			if got := draftsOf(t, user, team.Id)[channel.Id+"/"]; got != "" {
 				t.Errorf("the discarded draft is still there: %q", got)
@@ -541,8 +548,8 @@ func TestClientsGooseInApproveModeRefusesAProposalsPress(t *testing.T) {
 
 // A post shows itself as posted in every client: create_post's view draws
 // the post it answers with, under where it went. VS Code asks the person
-// before a tool that writes, showing its arguments, the channel's address and
-// its reach among them (ADR-033); Goose, in its default mode, does not.
+// before the call, showing its arguments, the channel's address and its
+// reach among them (ADR-033); Goose, in its default mode, does not.
 func TestClientsShowAPostAsPosted(t *testing.T) {
 	for _, client := range testclients.Clients {
 		t.Run(client, func(t *testing.T) {
@@ -558,7 +565,7 @@ func TestClientsShowAPostAsPosted(t *testing.T) {
 				"channel_id": addressOf(liveURL + "/" + team.Name + "/channels/" + channel.Name),
 				"message":    message,
 				"reaches":    members(t, channel.Id),
-			}), map[string]any{"approve": client == testclients.VSCode})
+			}), approving(client))
 			shown := run.drive("view", map[string]any{"text": message})
 			mustContain(t, "the post as posted", fmt.Sprint(shown["text"]), "Posted", channel.DisplayName, message)
 			if posts := messagesIn(t, admin, channel.Id); len(posts) != 1 || posts[0].Message != message {
