@@ -121,6 +121,14 @@ func (h *host) wantStatus(report checkReport, id, want string) {
 	}
 }
 
+// found is what the page says of a thing a person notices in a view.
+func (h *host) found(i int, feature string) string {
+	h.t.Helper()
+	var found string
+	h.in(i, fmt.Sprintf("return d.querySelector(\"[data-feature='%s']\").dataset.found;", feature), &found)
+	return found
+}
+
 func mentioning(lines []string, text string) bool {
 	for _, line := range lines {
 		if strings.Contains(line, text) {
@@ -166,7 +174,30 @@ func TestTheCheckFindsWhatAFullHostDoes(t *testing.T) {
 		t.Errorf("the server was sent %q", sent)
 	}
 
-	// And it stands on the page, to copy.
+	// The page says what a person notices, and draws no picture of what is
+	// missing, since nothing is.
+	for _, feature := range []string{"buttons", "pictures", "links", "fullscreen", "agent"} {
+		if found := h.found(i, feature); found != "works" {
+			t.Errorf("%s is %q on the page", feature, found)
+		}
+	}
+	var pictures int
+	h.in(i, "return d.querySelectorAll('.check-example').length;", &pictures)
+	if pictures != 0 {
+		t.Errorf("a host that does everything is shown %d pictures of what is missing", pictures)
+	}
+	if headline := h.text(i, ".check-headline"); !strings.Contains(headline, "Everything") {
+		t.Errorf("the page opens with %q", headline)
+	}
+
+	// What is there for a bug report is closed until asked for.
+	var open bool
+	h.in(i, "return d.querySelector('.check-more').open;", &open)
+	if open {
+		t.Error("the technical details are open before anyone asked")
+	}
+
+	// And the report stands on the page, to copy.
 	h.untilIn(i, "d.querySelector('.check-report') && d.querySelector('.check-report').value.includes('client check')")
 	var rows int
 	h.in(i, "return d.querySelectorAll('[data-check]').length;", &rows)
@@ -196,10 +227,28 @@ func TestTheCheckSaysWhatAHostLeavesOutMeansForMmMcp(t *testing.T) {
 	if !mentioning(report.Effects, "show as initials") {
 		t.Errorf("no reads means %v", report.Effects)
 	}
-	var said string
-	h.in(i, "return d.querySelector('.check-effects').textContent;", &said)
-	if !strings.Contains(said, "A draft waits in Mattermost") {
+	// The page says it in a person's words, with a picture of a view where the
+	// thing works beside one of a view here.
+	h.untilIn(i, "d.querySelector(\"[data-feature='buttons']\").dataset.found === 'missing'")
+	if said := h.text(i, "[data-feature='buttons'] .check-said"); !strings.Contains(said, "waits in Mattermost") {
 		t.Errorf("the page says %q", said)
+	}
+	var drawn []int
+	h.in(i, "return [...d.querySelectorAll(\"[data-feature='buttons'] .check-example\")].map((each) => each.querySelectorAll('.action').length);", &drawn)
+	if len(drawn) != 2 || drawn[0] != 3 || drawn[1] != 0 {
+		t.Errorf("the two pictures of a draft hold %v buttons, want 3 where it works and none here", drawn)
+	}
+	// A picture of a view is no view: nothing in one can be pressed.
+	var pressable int
+	h.in(i, "return d.querySelectorAll('.check-sample:not([inert]), .check-sample button, .check-sample a').length;", &pressable)
+	if pressable != 0 {
+		t.Errorf("%d things in the pictures can be pressed", pressable)
+	}
+	if found := h.found(i, "pictures"); found != "missing" {
+		t.Errorf("pictures are %q", found)
+	}
+	if headline := h.text(i, ".check-headline"); !strings.Contains(headline, "not everything") {
+		t.Errorf("the page opens with %q", headline)
 	}
 
 	// With tool calls out, nothing tries to send the report that way again.
@@ -497,5 +546,45 @@ func TestTheCheckOutsideAHostSaysWhatItIs(t *testing.T) {
 	h.eval("document.getElementById('alone').contentDocument.querySelector('.notice').textContent", &said)
 	if !strings.Contains(said, "inside an app that shows views") {
 		t.Errorf("on its own, the page says %q", said)
+	}
+}
+
+// A press on the page itself tries the thing, and what is opened for a bug
+// report stays open while the page redraws.
+func TestAPersonTriesALinkFromThePageItself(t *testing.T) {
+	h := openHost(t)
+	i := h.mountCheck(nil)
+	h.reported(i)
+	h.in(i, "d.querySelector('.check-more').open = true; return true;", nil)
+	h.untilIn(i, "d.querySelector('.check-more').open")
+	h.click(i, "[data-feature='links'] .check-try")
+	h.untilIn(i, "d.querySelector(\"[data-check='open_link'] .check-status\").dataset.status === 'works'")
+	var opened []string
+	h.in(i, "return f.links;", &opened)
+	if len(opened) != 1 || opened[0] != checkServer {
+		t.Errorf("the host was asked to open %v", opened)
+	}
+	var open bool
+	h.in(i, "return d.querySelector('.check-more').open;", &open)
+	if !open {
+		t.Error("the details closed when the page redrew")
+	}
+}
+
+// A host that lists no fullscreen, or refuses a link, is one where the thing is
+// missing, and the page offers no press for it.
+func TestWhatAHostDoesNotOfferHasNoPress(t *testing.T) {
+	h := openHost(t)
+	i := h.mountCheck(map[string]any{"modes": []string{"inline"}, "without": []string{"openLinks"}})
+	h.reported(i)
+	for _, feature := range []string{"links", "fullscreen"} {
+		if found := h.found(i, feature); found != "missing" {
+			t.Errorf("%s is %q", feature, found)
+		}
+	}
+	var presses int
+	h.in(i, "return d.querySelectorAll('.check-try').length;", &presses)
+	if presses != 0 {
+		t.Errorf("the page offers %d presses for what the host does not do", presses)
 	}
 }

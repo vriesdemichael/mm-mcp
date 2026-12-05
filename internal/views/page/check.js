@@ -43,6 +43,8 @@ const state = {
   finished: false,
   avatar: "",
   copied: "",
+  // Whether the person has opened what is there for a bug report.
+  open: false,
 };
 
 const AUTOMATIC = [
@@ -532,6 +534,7 @@ async function share() {
 // selectReport copies the report where the host lets it, and leaves it selected
 // to copy by hand where it does not.
 async function selectReport(area) {
+  state.open = true;
   try {
     await navigator.clipboard.writeText(area.value);
     state.copied = t("check.copied");
@@ -544,7 +547,183 @@ async function selectReport(area) {
   again.select();
 }
 
-// The page.
+// What a person notices in a view, each from what the rows found: "trying"
+// until its row is in, then "works" or "missing".
+
+function settled(id) {
+  const status = statusOf(id);
+  if (status === "") return "trying";
+  return status === "fails" ? "missing" : "works";
+}
+
+function linksFound() {
+  if (!state.rows.has("host")) return "trying";
+  return !state.capabilities.openLinks || statusOf("open_link") === "fails" ? "missing" : "works";
+}
+
+function fullscreenFound() {
+  if (!state.rows.has("host")) return "trying";
+  const modes = state.context.availableDisplayModes;
+  const offered = !Array.isArray(modes) || modes.includes("fullscreen");
+  return !offered || statusOf("display_fullscreen") === "fails" ? "missing" : "works";
+}
+
+function carried() {
+  return Boolean(state.data && state.data.carries_pictures);
+}
+
+const FEATURES = [
+  {
+    id: "buttons",
+    name: () => t("check.buttons"),
+    found: () => settled("tool_call"),
+    said: (found) => found === "missing" ? t("check.buttons_missing") : t("check.buttons_works"),
+    sample: draftSample,
+  },
+  {
+    id: "pictures",
+    name: () => t("check.pictures"),
+    found: () => settled("read_image"),
+    said: (found) => {
+      if (found !== "missing") return t("check.pictures_works");
+      return carried() ? t("check.pictures_carried") : t("check.pictures_missing");
+    },
+    sample: postSample,
+  },
+  {
+    id: "links",
+    name: () => t("check.links"),
+    found: linksFound,
+    said: (found) => found === "missing" ? t("check.links_missing") : t("check.links_works"),
+    sample: linkSample,
+    attempt: () => [
+      tryButton(t("check.try_link"), () => pressLink("open_link", SERVER)),
+      statusOf("open_link") === "works" ? el("span", { class: "muted", role: "status" }, t("check.link_tried")) : null,
+    ],
+  },
+  {
+    id: "fullscreen",
+    name: () => t("check.fullscreen"),
+    found: fullscreenFound,
+    said: (found) => found === "missing" ? t("check.fullscreen_missing") : t("check.fullscreen_works"),
+    sample: screenSample,
+    attempt: () => state.context.displayMode === "fullscreen"
+      ? tryButton(t("check.try_inline"), () => pressDisplay("display_inline", "inline"))
+      : tryButton(t("check.try_fullscreen"), () => pressDisplay("display_fullscreen", "fullscreen")),
+  },
+  {
+    id: "agent",
+    name: () => t("check.agent"),
+    found: () => settled("model_context"),
+    said: (found) => found === "missing" ? t("check.agent_missing") : t("check.agent_works"),
+  },
+];
+
+function tryButton(label, press) {
+  return el("button", { type: "button", class: "action check-try", onclick: press }, label);
+}
+
+// The samples: what a view draws where a thing works, and what it draws
+// instead where it does not. They are pictures of a view, so nothing in one
+// can be pressed, and what they show is mm-mcp's own made-up example.
+
+function pretend(label, primary) {
+  return el("span", { class: primary ? "action primary" : "action" }, label);
+}
+
+function draftSample(works) {
+  return [
+    el("span", { class: "muted posted-label" }, t("proposal.label")),
+    el("div", { class: "proposal-card" }, t("check.sample_draft")),
+    works
+      ? el("div", { class: "proposal-actions" }, pretend(t("proposal.post"), true), pretend(t("proposal.edit")), pretend(t("proposal.discard")))
+      : [
+        el("p", { class: "muted proposal-status" }, t("proposal.send_there")),
+        el("span", { class: "link muted" }, t("proposal.open")),
+      ],
+  ];
+}
+
+// portrait is a drawn face, standing in for a person's picture.
+function portrait() {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 32 32");
+  svg.setAttribute("class", "check-portrait");
+  const shape = (tag, attributes) => {
+    const part = document.createElementNS(SVG_NS, tag);
+    for (const [name, value] of Object.entries(attributes)) part.setAttribute(name, value);
+    svg.append(part);
+  };
+  shape("rect", { width: "32", height: "32", fill: "#9fc3e6" });
+  shape("circle", { cx: "16", cy: "13", r: "6", fill: "#f3d2b3" });
+  shape("path", { d: "M4 32c1-8 6-11 12-11s11 3 12 11z", fill: "#2f6f5e" });
+  shape("path", { d: "M10 12c0-5 3-7 6-7s6 2 6 7c-2-3-4-4-6-4s-4 1-6 4z", fill: "#4a3628" });
+  return svg;
+}
+
+function postSample(works) {
+  const name = t("check.sample_name");
+  const initials = name.split(/\s+/).map((part) => part.slice(0, 1)).join("").slice(0, 2);
+  return el("div", { class: "post" },
+    el("div", { class: "post-side" },
+      el("span", { class: "avatar", dataset: { hue: "4" } }, works ? portrait() : el("span", { class: "initials" }, initials))),
+    el("div", { class: "post-body" }, el("strong", {}, name), el("div", {}, t("check.sample_post"))));
+}
+
+function linkSample(works) {
+  return [
+    el("div", {}, t("check.sample_link_before"), " ", el("span", { class: "link check-sample-link" }, t("check.sample_link")), works ? [" ", icon("open")] : null),
+    works ? null : el("p", { class: "notice" }, t("link.copy", { url: SERVER })),
+  ];
+}
+
+function screenSample(works) {
+  const shot = el("span", { class: "check-shot" }, icon("image"));
+  return el("div", { class: "check-screen" }, works ? shot : el("span", { class: "check-pane" }, shot));
+}
+
+function example(caption, sample, here) {
+  return el("figure", { class: "check-example", dataset: { here: here ? "true" : "false" } },
+    el("figcaption", {}, caption),
+    el("div", { class: "check-sample", "aria-hidden": "true", inert: true }, sample));
+}
+
+function foundWord(found) {
+  if (found === "works") return t("check.status_works");
+  return found === "missing" ? t("check.status_missing") : t("check.status_running");
+}
+
+function featureOf(feature) {
+  const found = feature.found();
+  const mark = found === "works" ? icon("check") : found === "missing" ? icon("alert-circle") : null;
+  return el("section", { class: "check-feature", dataset: { feature: feature.id, found } },
+    el("div", { class: "check-feature-head" },
+      el("span", { class: "check-mark" }, mark),
+      el("h3", { class: "check-feature-name" }, feature.name()),
+      el("span", { class: "check-found" }, foundWord(found))),
+    found === "trying" ? null : el("p", { class: "check-said" }, feature.said(found)),
+    found === "missing" && feature.sample ? el("div", { class: "check-compare" },
+      example(t("check.example_works"), feature.sample(true), false),
+      example(t("check.example_here"), feature.sample(false), true)) : null,
+    found === "works" && feature.attempt ? el("div", { class: "check-attempt" }, feature.attempt()) : null);
+}
+
+// What stands in the way of every view, said before the rest.
+function warnings() {
+  const out = [];
+  if (statusOf("page_age") === "fails") out.push(t("check.effect_page"));
+  if (state.arrived && !state.arrived.structuredContent) out.push(t("check.effect_data"));
+  return out;
+}
+
+function headline() {
+  if (!state.finished) return t("check.headline_trying");
+  const whole = warnings().length === 0 && FEATURES.every((feature) => feature.found() === "works");
+  return whole ? t("check.headline_all") : t("check.headline_some");
+}
+
+// The page: what was found, in a person's words, and under it, closed until
+// asked for, every row and the report, for whoever looks into why.
 
 function rowOf(item, control) {
   const row = state.rows.get(item.id);
@@ -586,15 +765,12 @@ function controlOf(item) {
   return el("button", { type: "button", class: "check-press", disabled: !usable, onclick: () => item.press(), title: usable ? null : t("check.fullscreen_first") }, t("check.press"));
 }
 
-function content() {
-  if (state.standalone) return [el("p", { class: "notice", role: "status" }, t("check.standalone"))];
-  const said = effects();
+function details() {
   const area = el("textarea", { class: "check-report", readonly: true, "aria-label": t("check.report") });
   area.value = reportText();
-  return [
-    el("h2", { class: "check-title" }, t("check.title")),
-    el("p", { class: "check-lead muted", role: "status" }, state.finished ? t("check.finished") : t("check.lead")),
-    said.length > 0 ? el("ul", { class: "check-effects", "aria-label": t("check.effects") }, said.map((line) => el("li", {}, line))) : null,
+  return el("details", { class: "check-more", open: state.open, ontoggle: (event) => { state.open = event.currentTarget.open; } },
+    el("summary", {}, t("check.more")),
+    el("p", { class: "muted check-more-lead" }, t("check.more_lead")),
     el("h3", { class: "check-group" }, t("check.group_automatic")),
     AUTOMATIC.map((item) => rowOf(item)),
     el("h3", { class: "check-group" }, t("check.group_presses")),
@@ -604,21 +780,36 @@ function content() {
     el("h3", { class: "check-group" }, t("check.report")),
     area,
     el("button", { type: "button", class: "check-press", onclick: () => selectReport(area) }, t("check.copy")),
-    state.copied ? el("span", { class: "muted", role: "status" }, " ", state.copied) : null,
+    state.copied ? el("span", { class: "muted", role: "status" }, " ", state.copied) : null);
+}
+
+function content() {
+  if (state.standalone) return [el("p", { class: "notice", role: "status" }, t("check.standalone"))];
+  const app = state.hostInfo ? [state.hostInfo.name, state.hostInfo.version].filter(Boolean).join(" ") : "";
+  return [
+    el("header", { class: "check-header" },
+      el("h2", { class: "check-title" }, t("check.title")),
+      app ? el("span", { class: "muted check-app" }, app) : null),
+    el("p", { class: "check-headline", role: "status", dataset: { finished: state.finished ? "true" : "false" } }, headline()),
+    warnings().map((line) => el("p", { class: "notice check-warning" }, line)),
+    FEATURES.map(featureOf),
+    state.finished ? el("p", { class: "muted check-harmless" }, t("check.harmless")) : null,
+    details(),
     state.measuring ? el("div", { class: "check-spacer" }) : null,
   ].flat().filter(Boolean);
 }
 
 function render() {
   const app = document.getElementById("app");
-  // A press that redraws the page keeps the person's place on the row.
-  const focused = document.activeElement && document.activeElement.closest ? document.activeElement.closest("[data-check]") : null;
-  const place = focused ? focused.dataset.check : "";
+  // A press that redraws the page keeps the person's place on what they pressed.
+  const active = document.activeElement && document.activeElement.closest ? document.activeElement : null;
+  const row = active ? active.closest("[data-check]") : null;
+  const feature = active ? active.closest("[data-feature]") : null;
   app.replaceChildren(...content());
-  if (place) {
-    const again = app.querySelector("[data-check=\"" + place + "\"] .check-press");
-    if (again) again.focus({ preventScroll: true });
-  }
+  let again = null;
+  if (row) again = app.querySelector("[data-check=\"" + row.dataset.check + "\"] .check-press");
+  else if (feature) again = app.querySelector("[data-feature=\"" + feature.dataset.feature + "\"] .check-try");
+  if (again) again.focus({ preventScroll: true });
 }
 
 // The host sizes an inline view to what it reports.
