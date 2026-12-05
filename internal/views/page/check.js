@@ -1,4 +1,4 @@
-// The client check (ADR-022): what this client lets a view do, measured from
+// The client check (ADR-039): what this client lets a view do, measured from
 // inside a view, since the server sees none of what passes between a page and
 // its host. check_views shows it when the person asks.
 //
@@ -13,6 +13,12 @@ const RESULT_TIMEOUT_MS = 15000;
 const CHECK_TIMEOUT_MS = 10000;
 const SETTLE_MS = 1500;
 const DETAIL_MOST = 300;
+// The server keeps a report of at most 16 KiB, so the report holds the latest
+// of what the host changed, and counts the rest.
+const CHANGES_MOST = 20;
+// A made-up address for the pictures of a view, which hold nothing of the
+// person's.
+const SAMPLE_ADDRESS = "https://chat.example.com/runbook";
 
 // CHECK_META is where a result carries what the check looks for in _meta, as
 // the server names it.
@@ -29,6 +35,8 @@ const bridge = createBridge({ name: "mm-mcp check", version: "1" });
 
 const state = {
   capabilities: {},
+  // Whether the host said at all what it can do.
+  declared: false,
   context: {},
   hostInfo: null,
   protocol: "",
@@ -37,12 +45,17 @@ const state = {
   arrived: null,
   rows: new Map(),
   changes: [],
+  earlierChanges: 0,
   violations: [],
   standalone: false,
   measuring: false,
   finished: false,
   avatar: "",
   copied: "",
+  // Whether the person has opened what is there for a bug report.
+  open: false,
+  // Which thing the person has opened to read more of, if any.
+  picked: "",
 };
 
 const AUTOMATIC = [
@@ -114,7 +127,12 @@ function scrub(text) {
   replace(otherScheme(), "<server>");
   replace(RESOURCE_BASE, "<server>");
   try {
-    replace(new URL(SERVER).host, "<server>");
+    const address = new URL(SERVER);
+    replace(address.host, "<server>");
+    // The name without its port too, where it stands as a name of its own and
+    // not inside another word.
+    const name = address.hostname.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (name) text = text.replace(new RegExp("(?<![\\w-])" + name + "(?![\\w-])", "g"), "<server>");
   } catch {
     // An address that does not parse is reported as it stands, scrubbed above.
   }
@@ -122,8 +140,8 @@ function scrub(text) {
 }
 
 function messageOf(error) {
-  const text = error && error.message ? String(error.message) : String(error);
-  return error && error.unanswered ? t("check.no_answer") : text;
+  if (error && error.unanswered) return t("check.no_answer");
+  return error && error.message ? String(error.message) : t("check.refused");
 }
 
 function setRow(id, status, detail) {
@@ -165,6 +183,10 @@ bridge.on("ui/notifications/host-context-changed", (context) => {
   applyHostContext(context);
   if (context && (context.displayMode || context.containerDimensions)) {
     state.changes.push({ display_mode: context.displayMode || state.context.displayMode || "", container_dimensions: context.containerDimensions || null });
+    if (state.changes.length > CHANGES_MOST) {
+      state.changes.shift();
+      state.earlierChanges += 1;
+    }
     render();
     share();
   }
@@ -374,6 +396,7 @@ async function checkSize() {
   }
   const before = window.innerHeight;
   if (before + 1 < document.getElementById("app").getBoundingClientRect().height) {
+    root.dataset.held = "true";
     setRow("size", "partly", t("check.size_capped", { height: String(before) }));
     return;
   }
@@ -383,6 +406,9 @@ async function checkSize() {
   reportHeight();
   await wait(SETTLE_MS);
   const grown = window.innerHeight;
+  // A view shorter than what its host holds it to meets that height only once
+  // it has grown.
+  const held = grown > before && grown + 1 < document.getElementById("app").getBoundingClientRect().height;
   state.measuring = false;
   render();
   reportHeight();
@@ -390,6 +416,12 @@ async function checkSize() {
   const after = window.innerHeight;
   const scrollbar = window.innerWidth - root.clientWidth;
   delete root.dataset.measuring;
+  if (held) {
+    // What a press opens may then lie under the fold, so the scrollbar shows.
+    root.dataset.held = "true";
+    setRow("size", "partly", t("check.size_capped", { height: String(grown) }));
+    return;
+  }
   const followed = grown > before;
   const detail = t("check.size_detail", { before: String(before), grown: String(grown), after: String(after), scrollbar: String(scrollbar) });
   if (!followed) setRow("size", "fails", detail);
@@ -418,14 +450,17 @@ function askWhether(id, detail) {
   setRow(id, "asking", detail);
 }
 
+// A window opened with noopener answers nothing either way, so what it gives
+// back says nothing.
 function pressWindowOpen() {
-  let opened = null;
   try {
-    opened = window.open(SERVER, "_blank", "noopener");
-  } catch {
-    opened = null;
+    window.open(SERVER, "_blank", "noopener");
+  } catch (error) {
+    setRow("window_open", "fails", messageOf(error));
+    share();
+    return;
   }
-  askWhether("window_open", opened ? "" : t("check.window_null"));
+  askWhether("window_open", "");
 }
 
 async function pressClipboard() {
@@ -457,18 +492,27 @@ async function pressDisplay(id, mode) {
 
 // What the report says, and where it goes.
 
+// effects is what the findings mean for the views, in the report: the
+// warnings, then what each tile found missing, as the person saw it.
 function effects() {
-  const out = [];
-  if (statusOf("page_age") === "fails") out.push(t("check.effect_page"));
-  if (state.arrived && !state.arrived.structuredContent) out.push(t("check.effect_data"));
-  if (statusOf("tool_call") === "fails") out.push(t("check.effect_tools"));
-  if (statusOf("read_image") === "fails") {
-    out.push(state.data && state.data.carries_pictures ? t("check.effect_pictures_carried") : t("check.effect_pictures"));
-  }
-  if (!state.capabilities.openLinks || statusOf("open_link") === "fails") out.push(t("check.effect_links"));
+  const out = warnings();
+  const found = tilesFound();
+  if (found.buttons === "missing") out.push(t("check.effect_tools"));
+  if (found.pictures === "missing") out.push(t("check.effect_pictures"));
+  if (found.pictures === "partly") out.push(t("check.effect_pictures_carried"));
+  if (found.links === "missing") out.push(t("check.effect_links"));
   if (statusOf("model_context") === "fails") out.push(t("check.effect_model"));
-  const modes = state.context.availableDisplayModes;
-  if (Array.isArray(modes) && !modes.includes("fullscreen")) out.push(t("check.effect_fullscreen"));
+  if (found.fullscreen === "missing") out.push(t("check.effect_fullscreen"));
+  if (unsaid().length > 0) out.push(t("check.effect_unsaid"));
+  return out;
+}
+
+// unsaid is what the host passed on without saying it does. A view goes by
+// what a host says, so it does not use it (ADR-038).
+function unsaid() {
+  const out = [];
+  if (!says("serverTools") && statusOf("tool_call") === "works") out.push("serverTools");
+  if (!says("serverResources") && statusOf("read_image") === "works") out.push("serverResources");
   return out;
 }
 
@@ -484,10 +528,15 @@ function reportText() {
     available_display_modes: state.context.availableDisplayModes || null,
     container_dimensions: state.context.containerDimensions || null,
     platform: state.context.platform || null,
+    views: tilesFound(),
     checks,
     display_changes: state.changes,
+    earlier_display_changes: state.earlierChanges,
+    // Everything the frame's policy stopped, the check's own tries among them:
+    // anything else here is the page itself stopped from drawing.
+    policy_violations: state.violations,
     effects: effects(),
-    not_measured: ["whether the model sees _meta or structuredContent", "where the client stores a result on disk"],
+    not_measured: [t("check.unmeasured_result"), t("check.unmeasured_word"), t("check.unmeasured_kept")],
   };
   return scrub(JSON.stringify(report, null, 1));
 }
@@ -532,6 +581,7 @@ async function share() {
 // selectReport copies the report where the host lets it, and leaves it selected
 // to copy by hand where it does not.
 async function selectReport(area) {
+  state.open = true;
   try {
     await navigator.clipboard.writeText(area.value);
     state.copied = t("check.copied");
@@ -544,7 +594,296 @@ async function selectReport(area) {
   again.select();
 }
 
-// The page.
+// What a person notices in a view, each as a view finds it here: "trying"
+// until it is known, then "works", "partly" or "missing". A view takes a host
+// at its word where it says no (ADR-038), so what a host does not say it does
+// is "missing" whatever a try of it found. What a host only says it does is
+// "offered" until a press has tried it, since what a client declares does not
+// say whether it works (ADR-039).
+
+// says is whether the host said it does a thing.
+function says(capability) {
+  return Boolean(state.capabilities[capability]);
+}
+
+// tried is what a thing the check tries on its own is found to be.
+function tried(said, id) {
+  if (!state.rows.has("host")) return "trying";
+  if (!said) return "missing";
+  const status = statusOf(id);
+  if (status === "") return "trying";
+  return status === "fails" ? "missing" : "works";
+}
+
+function buttonsFound() {
+  return tried(says("serverTools"), "tool_call");
+}
+
+function picturesFound() {
+  const found = tried(says("serverResources"), "read_image");
+  return found === "missing" && carried() ? "partly" : found;
+}
+
+// pressed is what a thing that waits for a press is found to be: missing where
+// the host does not offer it or the press failed, and working once one worked.
+function pressed(offered, id) {
+  if (!state.rows.has("host")) return "trying";
+  if (!offered) return "missing";
+  // A press the host has yet to answer.
+  if (state.rows.has(id) && statusOf(id) === "") return "trying";
+  if (statusOf(id) === "fails") return "missing";
+  return statusOf(id) === "works" ? "works" : "offered";
+}
+
+// A view tries a link where the host said nothing at all of what it does.
+function linksOffered() {
+  return !state.declared || says("openLinks");
+}
+
+function linksFound() {
+  return pressed(linksOffered(), "open_link");
+}
+
+// A view asks for the full screen only where the host lists it.
+function fullscreenOffered() {
+  const modes = state.context.availableDisplayModes;
+  return Array.isArray(modes) && modes.includes("fullscreen");
+}
+
+function fullscreenFound() {
+  // The height is measured in the mode the view opened in, so the press waits
+  // for it.
+  if (fullscreenOffered() && !state.rows.has("size")) return "trying";
+  return pressed(fullscreenOffered(), "display_fullscreen");
+}
+
+function carried() {
+  return Boolean(state.data && state.data.carries_pictures);
+}
+
+// The tiles are what a person sees a view do or not do. Whether a view's word
+// to the model arrives is not among them: a host takes it and may drop it, so
+// no view can tell (ADR-040).
+const FEATURES = [
+  {
+    id: "buttons",
+    name: () => t("check.buttons"),
+    found: buttonsFound,
+    said: (found) => found === "missing" ? t("check.buttons_missing") : t("check.buttons_works"),
+    sample: draftSample,
+  },
+  {
+    id: "pictures",
+    name: () => t("check.pictures"),
+    found: picturesFound,
+    said: (found) => {
+      if (found === "works") return t("check.pictures_works");
+      return found === "partly" ? t("check.pictures_carried") : t("check.pictures_missing");
+    },
+    sample: postSample,
+  },
+  {
+    id: "links",
+    name: () => t("check.links"),
+    found: linksFound,
+    offered: linksOffered,
+    row: "open_link",
+    said: (found) => {
+      if (found === "missing") return linksOffered() ? t("check.links_refused") : t("check.links_missing");
+      return found === "works" ? t("check.links_works") : t("check.links_offered");
+    },
+    sample: linkSample,
+    attempt: () => pressLink("open_link", SERVER),
+    again: () => tryButton(t("check.try_link"), () => pressLink("open_link", SERVER)),
+  },
+  {
+    id: "fullscreen",
+    name: () => t("check.fullscreen"),
+    found: fullscreenFound,
+    offered: fullscreenOffered,
+    row: "display_fullscreen",
+    said: (found) => {
+      if (found === "missing") return fullscreenOffered() ? t("check.fullscreen_refused") : t("check.fullscreen_missing");
+      return found === "works" ? t("check.fullscreen_works") : t("check.fullscreen_offered");
+    },
+    sample: screenSample,
+    attempt: () => pressDisplay("display_fullscreen", "fullscreen"),
+    again: () => state.context.displayMode === "fullscreen"
+      ? tryButton(t("check.try_inline"), () => pressDisplay("display_inline", "inline"))
+      : tryButton(t("check.try_fullscreen"), () => pressDisplay("display_fullscreen", "fullscreen")),
+  },
+];
+
+// lacking is whether a thing found so is one the person goes without here.
+function lacking(found) {
+  return found === "missing" || found === "partly";
+}
+
+function tryButton(label, press) {
+  return el("button", { type: "button", class: "action check-try", onclick: press }, label);
+}
+
+// The samples: what a view draws where a thing works, and what it draws
+// instead where it does not. They are pictures of a view, so nothing in one
+// can be pressed, and what they show is mm-mcp's own made-up example.
+
+function pretend(label, primary) {
+  return el("span", { class: primary ? "action primary" : "action" }, label);
+}
+
+function draftSample(works) {
+  return [
+    el("span", { class: "muted posted-label" }, t("proposal.label")),
+    el("div", { class: "proposal-card" }, t("check.sample_draft")),
+    works
+      ? el("div", { class: "proposal-actions" }, pretend(t("proposal.post"), true), pretend(t("proposal.edit")), pretend(t("proposal.discard")))
+      : [
+        el("p", { class: "muted proposal-status" }, t("proposal.send_there")),
+        el("span", { class: "link muted" }, t("proposal.open")),
+      ],
+  ];
+}
+
+// portrait is a drawn face, standing in for a person's picture.
+function portrait() {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 32 32");
+  svg.setAttribute("class", "check-portrait");
+  const shape = (tag, attributes) => {
+    const part = document.createElementNS(SVG_NS, tag);
+    for (const [name, value] of Object.entries(attributes)) part.setAttribute(name, value);
+    svg.append(part);
+  };
+  shape("rect", { width: "32", height: "32", fill: "#9fc3e6" });
+  shape("circle", { cx: "16", cy: "13", r: "6", fill: "#f3d2b3" });
+  shape("path", { d: "M4 32c1-8 6-11 12-11s11 3 12 11z", fill: "#2f6f5e" });
+  shape("path", { d: "M10 12c0-5 3-7 6-7s6 2 6 7c-2-3-4-4-6-4s-4 1-6 4z", fill: "#4a3628" });
+  return svg;
+}
+
+function postSample(works) {
+  const name = t("check.sample_name");
+  const initials = name.split(/\s+/).map((part) => part.slice(0, 1)).join("").slice(0, 2);
+  return el("div", { class: "post" },
+    el("div", { class: "post-side" },
+      el("span", { class: "avatar", dataset: { hue: "4" } }, works ? portrait() : el("span", { class: "initials" }, initials))),
+    el("div", { class: "post-body" }, el("strong", {}, name), el("div", {}, t("check.sample_post"))));
+}
+
+function linkSample(works) {
+  return [
+    el("div", {}, t("check.sample_link_before"), " ", el("span", { class: "link check-sample-link" }, t("check.sample_link")), works ? [" ", icon("open")] : null),
+    works ? null : el("p", { class: "notice" }, t("link.copy", { url: SAMPLE_ADDRESS })),
+  ];
+}
+
+function screenSample(works) {
+  const shot = el("span", { class: "check-shot" }, icon("image"));
+  return el("div", { class: "check-screen" }, works ? shot : el("span", { class: "check-pane" }, shot));
+}
+
+function example(caption, sample, here) {
+  return el("figure", { class: "check-example", dataset: { here: here ? "true" : "false" } },
+    el("figcaption", {}, caption),
+    el("div", { class: "check-sample", inert: true }, sample));
+}
+
+function foundWord(found) {
+  switch (found) {
+    case "works": return t("check.status_works");
+    case "missing": return t("check.status_missing");
+    case "partly": return t("check.status_partly");
+    case "offered": return t("check.status_offered");
+    default: return t("check.status_running");
+  }
+}
+
+function markOf(found) {
+  if (found === "works") return icon("check");
+  if (lacking(found)) return icon("alert-circle");
+  return found === "offered" ? icon("open") : icon("dots");
+}
+
+// tileOf is a thing a person notices, small: what it is and whether it works
+// here. A press opens what there is to say of it under the tiles, and another
+// closes it, so the view stays small until asked. A press on a thing not tried
+// yet tries it, so its tile says what was found and not what the host said.
+// While a thing is being tried its tile takes no press, and keeps the focus a
+// press on it left there.
+function tileOf(feature) {
+  const found = feature.found();
+  const mark = markOf(found);
+  const picked = state.picked === feature.id;
+  return el("button", {
+    type: "button",
+    class: "check-tile",
+    dataset: { feature: feature.id, found },
+    "aria-expanded": picked ? "true" : "false",
+    "aria-controls": "check-panel",
+    "aria-disabled": found === "trying" ? "true" : null,
+    onclick: () => {
+      if (found === "trying") return;
+      if (found === "offered" && feature.attempt) {
+        state.picked = feature.id;
+        render();
+        feature.attempt();
+        return;
+      }
+      state.picked = picked ? "" : feature.id;
+      render();
+    },
+  },
+  el("span", { class: "check-mark" }, mark),
+  el("span", { class: "check-tile-name" }, feature.name()),
+  el("span", { class: "check-found" }, foundWord(found)));
+}
+
+// panelOf is what there is to say of the thing the person opened: what it
+// means, a picture of a view with it beside one without where it is missing,
+// and a press to try it again once a press has tried it, whatever it found.
+function panelOf(feature) {
+  const found = feature.found();
+  // Only a press the host has yet to answer has something to say while trying.
+  if (found === "trying" && !state.rows.has(feature.row)) return null;
+  const again = feature.again && (found === "works" || (found === "missing" && feature.offered()));
+  return el("section", { class: "check-panel", id: "check-panel", "aria-label": feature.name(), dataset: { panel: feature.id, found } },
+    el("p", { class: "check-said" }, feature.said(found)),
+    lacking(found) && feature.sample ? el("div", { class: "check-compare", "aria-hidden": "true" },
+      example(t("check.example_works"), feature.sample(true), false),
+      example(t("check.example_here"), feature.sample(false), true)) : null,
+    again ? el("div", { class: "check-attempt" }, feature.again()) : null);
+}
+
+// noData is whether the result came without what a view draws, or not at all.
+function noData() {
+  return state.rows.has("result") && !(state.arrived && state.arrived.structuredContent);
+}
+
+// What stands in the way of every view, said before the rest.
+function warnings() {
+  const out = [];
+  if (statusOf("page_age") === "fails") out.push(t("check.effect_page"));
+  if (noData()) out.push(t("check.effect_data"));
+  return out;
+}
+
+// The headline says nothing is missing only once nothing waits for a press:
+// what a host only says it does has not been found to work (ADR-040).
+function headline() {
+  if (!state.finished) return t("check.headline_trying");
+  if (noData()) return t("check.headline_none");
+  const found = FEATURES.map((feature) => feature.found());
+  if (warnings().length > 0 || found.some(lacking)) return t("check.headline_some");
+  return found.every((each) => each === "works") ? t("check.headline_all") : t("check.headline_untried");
+}
+
+// tilesFound is what the tiles say, for the report: what the person saw.
+function tilesFound() {
+  return Object.fromEntries(FEATURES.map((feature) => [feature.id, feature.found()]));
+}
+
+// The page: what was found, in a person's words, and under it, closed until
+// asked for, every row and the report, for whoever looks into why.
 
 function rowOf(item, control) {
   const row = state.rows.get(item.id);
@@ -586,15 +925,12 @@ function controlOf(item) {
   return el("button", { type: "button", class: "check-press", disabled: !usable, onclick: () => item.press(), title: usable ? null : t("check.fullscreen_first") }, t("check.press"));
 }
 
-function content() {
-  if (state.standalone) return [el("p", { class: "notice", role: "status" }, t("check.standalone"))];
-  const said = effects();
+function details() {
   const area = el("textarea", { class: "check-report", readonly: true, "aria-label": t("check.report") });
   area.value = reportText();
-  return [
-    el("h2", { class: "check-title" }, t("check.title")),
-    el("p", { class: "check-lead muted", role: "status" }, state.finished ? t("check.finished") : t("check.lead")),
-    said.length > 0 ? el("ul", { class: "check-effects", "aria-label": t("check.effects") }, said.map((line) => el("li", {}, line))) : null,
+  return el("details", { class: "check-more", open: state.open, ontoggle: (event) => { state.open = event.currentTarget.open; } },
+    el("summary", {}, t("check.more")),
+    el("p", { class: "muted check-more-lead" }, t("check.more_lead")),
     el("h3", { class: "check-group" }, t("check.group_automatic")),
     AUTOMATIC.map((item) => rowOf(item)),
     el("h3", { class: "check-group" }, t("check.group_presses")),
@@ -603,22 +939,46 @@ function content() {
     DECLARED_ONLY.map((item) => rowOf(item)),
     el("h3", { class: "check-group" }, t("check.report")),
     area,
-    el("button", { type: "button", class: "check-press", onclick: () => selectReport(area) }, t("check.copy")),
-    state.copied ? el("span", { class: "muted", role: "status" }, " ", state.copied) : null,
+    el("button", { type: "button", class: "check-press check-copy", onclick: () => selectReport(area) }, t("check.copy")),
+    state.copied ? el("span", { class: "muted", role: "status" }, " ", state.copied) : null);
+}
+
+function content() {
+  if (state.standalone) return [el("p", { class: "notice", role: "status" }, t("check.standalone"))];
+  const app = state.hostInfo ? [state.hostInfo.name, state.hostInfo.version].filter(Boolean).join(" ") : "";
+  return [
+    el("header", { class: "check-header" },
+      el("h2", { class: "check-title" }, t("check.title")),
+      app ? el("span", { class: "muted check-app" }, app) : null),
+    el("p", { class: "check-headline", role: "status", dataset: { finished: state.finished ? "true" : "false" } }, headline()),
+    warnings().map((line) => el("p", { class: "notice check-warning" }, line)),
+    el("div", { class: "check-tiles" }, FEATURES.map(tileOf)),
+    FEATURES.filter((feature) => feature.id === state.picked).map(panelOf),
+    state.finished ? el("p", { class: "muted check-harmless" }, t("check.harmless"), " ", el("span", { class: "check-release" }, "mm-mcp " + RELEASE)) : null,
+    details(),
     state.measuring ? el("div", { class: "check-spacer" }) : null,
   ].flat().filter(Boolean);
 }
 
 function render() {
   const app = document.getElementById("app");
-  // A press that redraws the page keeps the person's place on the row.
-  const focused = document.activeElement && document.activeElement.closest ? document.activeElement.closest("[data-check]") : null;
-  const place = focused ? focused.dataset.check : "";
+  // A press that redraws the page keeps the person's place on what they pressed.
+  const active = document.activeElement && document.activeElement.closest ? document.activeElement : null;
+  const row = active ? active.closest("[data-check]") : null;
+  const tile = active ? active.closest("[data-feature]") : null;
+  const panel = active ? active.closest("[data-panel]") : null;
+  // What is there for a bug report is drawn once and keeps its place by what it is.
+  const kept = active ? [".check-more summary", ".check-report", ".check-copy"].find((selector) => active.matches(selector)) : "";
+  const selection = kept === ".check-report" ? [active.selectionStart, active.selectionEnd] : null;
   app.replaceChildren(...content());
-  if (place) {
-    const again = app.querySelector("[data-check=\"" + place + "\"] .check-press");
-    if (again) again.focus({ preventScroll: true });
-  }
+  let again = null;
+  if (row) again = app.querySelector("[data-check=\"" + row.dataset.check + "\"] .check-press");
+  else if (tile) again = app.querySelector("[data-feature=\"" + tile.dataset.feature + "\"]");
+  // While a press is being answered its button is gone, and its tile holds the place.
+  else if (panel) again = app.querySelector("[data-panel=\"" + panel.dataset.panel + "\"] .check-try") || app.querySelector("[data-feature=\"" + panel.dataset.panel + "\"]");
+  else if (kept) again = app.querySelector(kept);
+  if (again) again.focus({ preventScroll: true });
+  if (again && selection) again.setSelectionRange(selection[0], selection[1]);
 }
 
 // The host sizes an inline view to what it reports.
@@ -647,7 +1007,8 @@ async function start() {
   watchSize();
   try {
     const answer = await bridge.connect(CONNECT_TIMEOUT_MS);
-    state.capabilities = answer.hostCapabilities && typeof answer.hostCapabilities === "object" ? answer.hostCapabilities : {};
+    state.declared = Boolean(answer.hostCapabilities && typeof answer.hostCapabilities === "object");
+    state.capabilities = state.declared ? answer.hostCapabilities : {};
     state.hostInfo = answer.hostInfo || null;
     state.protocol = typeof answer.protocolVersion === "string" ? answer.protocolVersion : "";
     applyHostContext(answer.hostContext);

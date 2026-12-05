@@ -19,7 +19,7 @@ import (
 // check_views measures what a client lets a view do. diagnose cannot: it runs
 // in the server, and the host's answer to a page goes to the page. So the check
 // is a page of its own, shown as a view, which tries each thing and reports it
-// (ADR-022).
+// (ADR-039). What the view says of it to the person is ADR-040's.
 //
 // A client may pass a view's calls on or not, so the report leaves by every
 // route there is: on the page, to paste; through ui/update-model-context, for a
@@ -40,7 +40,7 @@ const noViewsToCheck = "Nothing was shown: this MCP client renders no MCP Apps v
 
 // checkShown is what check_views tells the model it put in front of the person.
 const checkShown = "Shown to the person: a check of what this client lets a view do. It runs in the view, and the person can press to try more. " +
-	"Its report reaches you only where this client passes a view's context on; otherwise ask the person to paste it from the view. " +
+	"Its report reaches you only where this client passes a view's context on; otherwise ask the person to open the technical details under the check and paste the report from there. " +
 	"diagnose then says what reached this server."
 
 type checkViewsInput struct{}
@@ -259,7 +259,7 @@ func viewCheckCheck(ctx context.Context) doctor.Check {
 	if log.report == "" {
 		return doctor.Check{
 			Name: "view check", Status: doctor.OK, Detail: detail,
-			Next: "What a view can do here shows nowhere in a request. When the person asks, check_views measures it; where this client passes nothing on, its report waits in the view for them to paste.",
+			Next: "What a view can do here shows nowhere in a request. When the person asks, check_views measures it; where this client passes nothing on, its report waits under the check's technical details for them to paste.",
 		}
 	}
 	return doctor.Check{

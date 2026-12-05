@@ -2,6 +2,8 @@ package views_test
 
 import (
 	"maps"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"sort"
@@ -173,7 +175,7 @@ func checkScripts(t *testing.T) map[string]string {
 
 // The client check holds the page's rules but for what it is there to try: it
 // builds no HTML from strings and never speaks for the person, and it reaches
-// only the server's own address and one that never resolves (ADR-022).
+// only the server's own address and one that never resolves (ADR-039).
 func TestTheClientCheckBuildsNoHTMLAndNeverSpeaksForThePerson(t *testing.T) {
 	t.Parallel()
 	forbidden := []string{
@@ -196,7 +198,7 @@ func TestTheClientCheckBuildsNoHTMLAndNeverSpeaksForThePerson(t *testing.T) {
 
 func TestTheClientCheckIsOneDocumentThatReachesOnlyTheServer(t *testing.T) {
 	t.Parallel()
-	page := views.CheckPage("mattermost://chat.example.com", "https://chat.example.com", "v1.2.3")
+	page := views.CheckPage("mattermost://mattermost.example.org", "https://mattermost.example.org", "v1.2.3")
 	if !strings.HasPrefix(page, "<!doctype html>") {
 		t.Error("the page is not an HTML document")
 	}
@@ -208,13 +210,18 @@ func TestTheClientCheckIsOneDocumentThatReachesOnlyTheServer(t *testing.T) {
 	if got := strings.Count(strings.ToLower(page), "</script"); got != 1 {
 		t.Errorf("the page ends a script %d times; something in it ends the script early", got)
 	}
+	// It names one more address and never reaches it: the made-up one its
+	// pictures of a view show in place of the server's (ADR-040).
 	for _, found := range external.FindAllString(page, -1) {
-		if found != "http://www.w3.org" && found != "https://chat.example.com" && found != "https://mm-mcp-check.invalid" {
+		if found != "http://www.w3.org" && found != "https://mattermost.example.org" && found != "https://mm-mcp-check.invalid" && found != "https://chat.example.com" {
 			t.Errorf("the page names %s: it reaches only the server's own address, and one that never resolves", found)
 		}
 	}
+	if strings.Count(page, "https://chat.example.com") != 1 || !strings.Contains(page, `const SAMPLE_ADDRESS = "https://chat.example.com/runbook";`) {
+		t.Error("the page names the made-up address elsewhere than in its pictures")
+	}
 	// What the page tells the host it may reach is the server, and only that.
-	for _, want := range []string{`const SERVER = "https://chat.example.com";`, `const RELEASE = "v1.2.3";`, `const STAMP = "` + views.Stamp() + `";`} {
+	for _, want := range []string{`const SERVER = "https://mattermost.example.org";`, `const RELEASE = "v1.2.3";`, `const STAMP = "` + views.Stamp() + `";`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the page does not hold %s", want)
 		}
@@ -324,4 +331,61 @@ func TestEveryCatalogHasTheEnglishWords(t *testing.T) {
 // rather than put in the count.
 func without(list []string, value string) []string {
 	return slices.DeleteFunc(slices.Clone(list), func(item string) bool { return item == value })
+}
+
+// tiles is the list of what the client check draws a tile for, as its script
+// declares it, and tile is one of them.
+var (
+	tiles = regexp.MustCompile(`(?s)\nconst FEATURES = \[\n(.*?)\n\];\n`)
+	tile  = regexp.MustCompile(`\bid: "([a-z]+)"`)
+)
+
+// fallbackRow is a row of ADR-038's table, by the thing it gives a fallback.
+var fallbackRow = regexp.MustCompile(`(?m)^\| \*\*([^*]+)\*\*`)
+
+// A tile says a thing is missing and what the person gets instead, so each is
+// a thing ADR-038 gives a fallback, under the name the tile shows (ADR-040).
+func TestEveryTileOfTheClientCheckHasARecordedFallback(t *testing.T) {
+	t.Parallel()
+	records, err := filepath.Glob(filepath.Join("..", "..", "docs", "site", "adr", "038-*.md"))
+	if err != nil || len(records) != 1 {
+		t.Fatalf("found %v, %v; want ADR-038", records, err)
+	}
+	record, err := os.ReadFile(records[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	recorded := map[string]bool{}
+	for _, match := range fallbackRow.FindAllStringSubmatch(string(record), -1) {
+		recorded[match[1]] = true
+	}
+	if len(recorded) < 5 {
+		t.Fatalf("only %d rows found in ADR-038's table; the scan has stopped matching", len(recorded))
+	}
+	catalogs, err := views.Catalogs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	script, err := views.Asset("check.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := tiles.FindStringSubmatch(script)
+	if list == nil {
+		t.Fatal("the script's list of tiles was not found; the scan has stopped matching")
+	}
+	found := tile.FindAllStringSubmatch(list[1], -1)
+	if names := strings.Count(list[1], "name: "); len(found) < 3 || len(found) != names {
+		t.Fatalf("%d tiles found among %d names; the scan has stopped matching", len(found), names)
+	}
+	for _, match := range found {
+		name, ok := catalogs["en"]["check."+match[1]].(string)
+		if !ok {
+			t.Errorf("the tile %s has no name in English", match[1])
+			continue
+		}
+		if !recorded[name] {
+			t.Errorf("the check draws a tile for %q, which ADR-038's table gives no fallback", name)
+		}
+	}
 }

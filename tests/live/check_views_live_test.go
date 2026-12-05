@@ -12,7 +12,7 @@ import (
 	"github.com/vriesdemichael/mm-mcp/internal/views"
 )
 
-// The client check (ADR-022): what check_views answers, and what diagnose says
+// The client check (ADR-039): what check_views answers, and what diagnose says
 // reached the server, against a real Mattermost.
 
 func TestCheckViewsGivesThePersonsPictureAndDiagnoseSaysWhatReachedTheServer(t *testing.T) {

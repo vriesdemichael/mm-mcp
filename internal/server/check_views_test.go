@@ -12,7 +12,7 @@ import (
 	"github.com/vriesdemichael/mm-mcp/internal/views"
 )
 
-// The client check (ADR-022): what a server offers of it, and what reaches a
+// The client check (ADR-039): what a server offers of it, and what reaches a
 // server of a view's reads and calls. Nothing here reaches Mattermost: the unit
 // tests block the network, so the person cannot be read.
 
@@ -99,7 +99,7 @@ func TestCheckViewsLinksItsPageAndWorksWithoutMattermost(t *testing.T) {
 		t.Errorf("check_views answered %+v", out)
 	}
 	// Claude Code hands its model the structured answer, and not the text.
-	if !strings.HasPrefix(out.Next, "Shown to the person") || !strings.Contains(out.Next, "ask the person to paste") {
+	if !strings.HasPrefix(out.Next, "Shown to the person") || !strings.Contains(out.Next, "open the technical details under the check and paste the report") {
 		t.Errorf("check_views tells a model that reads only its structured answer %q", out.Next)
 	}
 	carried, _ := json.Marshal(result.Meta["mm-mcp/check"])

@@ -52,6 +52,7 @@ task docs:validate
 task docs:adr-index
 task docs:record-views
 task docs:view-pictures
+task docs:check-pictures
 task openapi:refresh
 task plugin:verify
 ```
@@ -171,7 +172,8 @@ Then break each new test by reverting its fix and watch it fail.
 - **A change to the view page or to a recording** leaves the README's pictures
   of the views stale, which a unit test says: `task docs:view-pictures` takes
   them again, and `task docs:record-views` makes the recordings again when a
-  view draws something new.
+  view draws something new. The same task takes the Views page's pictures of
+  the client check, which a change to the check's page leaves stale.
 
 ## Governance tests
 

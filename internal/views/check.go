@@ -9,7 +9,7 @@ import (
 	"sync"
 )
 
-// The client check's page (ADR-022): what check_views shows, to measure what a
+// The client check's page (ADR-039): what check_views shows, to measure what a
 // client lets a view do. It is a page of its own, because a host binds a page
 // to a tool, and because it declares what the page that draws Mattermost
 // promises never to: the server's own address, to see whether the client
@@ -55,7 +55,8 @@ func CheckFixtures() []Fixture {
 
 // Stamp names what this build's pages were made from. A page compares its own
 // with the one a result carries, since a client may keep a page for a session
-// and go on drawing it after the server has been rebuilt.
+// and draw later answers in it after an update, or keep an answer and draw it
+// again in the page of the mm-mcp it starts then (ADR-039).
 var Stamp = sync.OnceValue(func() string {
 	sum := sha256.New()
 	// The tree is embedded, so walking it cannot fail.

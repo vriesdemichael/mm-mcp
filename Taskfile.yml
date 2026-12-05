@@ -235,11 +235,19 @@ tasks:
       - go run ./tools/viewsdocs
 
   docs:view-pictures:
-    desc: Picture the views for the README, in GitHub's light and dark colours, from the recordings, in Playwright's Chromium, which it installs. Needs Node
+    desc: Picture the views for the README, from the recordings, and the client check for the Views page, in GitHub's light and dark colours, in Playwright's Chromium, which it installs. Needs Node
     deps: [docs:views]
     cmds:
       - npx --yes "playwright@${PLAYWRIGHT_VERSION}" install chromium
       - node internal/views/testhost/pictures.mjs .
+      - node internal/views/testhost/check-pictures.mjs . --docs
+
+  docs:check-pictures:
+    desc: Picture the client check in each of its states, in light and dark, into .tmp/check-pictures, to look at, in Playwright's Chromium, which it installs. The ones the Views page shows are taken by docs:view-pictures. Needs Node
+    deps: [docs:views]
+    cmds:
+      - npx --yes "playwright@${PLAYWRIGHT_VERSION}" install chromium
+      - node internal/views/testhost/check-pictures.mjs .
 
   docs:record-views:
     desc: Record what each view draws, from a scene seeded on this checkout's instance, which it starts first, for the documentation, which plays the recordings to the real view page

@@ -19,9 +19,11 @@ as it was.
 !!! tip "Does my app show views, and what do I need?"
 
     VS Code shows them once `chat.mcp.apps.enabled` is on in its settings.
-    Claude Code shows them in the Claude desktop app, to read. Ask your agent
+    Goose's desktop app shows them as it is. Claude Code shows them in the
+    Claude desktop app, without their buttons. Ask your agent
     to run `diagnose` and it tells you whether yours does
-    ([Installation](installation.md)).
+    ([Installation](installation.md)). Ask it what views can do in your app,
+    and it shows you [a check](#see-what-your-app-lets-a-view-do).
 
     Seeing a thread, or what you missed, works as soon as mm-mcp is set up.
     Drafting a post, and **Post**, **Edit**, **Discard** and **Mark read** in
@@ -140,16 +142,164 @@ places cannot do so out of your sight.
 
 ## See what your app lets a view do
 
-Apps differ in what they let a view do. Ask your agent what yours can do, or why
-a view shows no pictures, buttons or links, and it shows a check with
-[`check_views`](tools.md#check_views). The check tries each thing from inside a
-view: reading pictures and files, calling tools, reaching the network. It lists
-what worked and what that means for mm-mcp's views. Opening a link, copying and
-going fullscreen wait for your press.
+Apps differ in what they let a view do: one shows no profile pictures, another
+no buttons. mm-mcp measures it in your own app, with a check your agent shows
+you as a view.
 
-The report on the check holds no credential, post or person, and not your
-server's address, so you can paste it into an issue. Where your app lets it,
-your agent can read the report too.
+### Why apps differ
+
+Views are new. They come from [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview),
+an addition to MCP that became official in January 2026. An app chooses whether
+to support it, and how much of it. An app that shows views still decides, one
+thing at a time, whether it passes a press in a view on to mm-mcp, hands the
+view its pictures, opens its links, and gives it the full screen. Of the three
+apps mm-mcp is tested in, VS Code does all four at 1.149, Goose hands a view no
+pictures and does not give it the full screen, and Claude Code passes no press
+on
+([which apps show views](#which-apps-show-views)). What an app does changes
+with its releases, and an app can say it does a thing and still refuse when a
+view asks.
+
+So mm-mcp never depends on a view. Every answer also comes as text, and a view
+that lacks one thing keeps the rest and does something else in its place
+([what it does instead](#what-it-tells-you)).
+
+[Can I use MCP?](https://caniuse.dev) keeps a public table of what each app
+supports of MCP, views included, one thing at a time and with the date each app
+was checked. On 5 December 2026 it listed 25 apps. Of those, 16 showed views,
+13 passed a view's presses on, 14 handed it pictures, 15 opened its links and
+13 gave it the full screen. Look there to see what to expect from an app before
+you choose it, or to compare apps. The four tiles of the check are these rows
+of its table:
+
+| Tile | Row on caniuse.dev |
+|---|---|
+| **Buttons** | `serverTools` |
+| **Pictures** | `serverResources` |
+| **Links** | `openLinks` |
+| **Full screen** | `availableDisplayModes`, fullscreen |
+
+The table says what was found in an app on the day it was checked. The check
+says what your own app does today, at your version and with your settings, and
+what that means for mm-mcp's views.
+
+### When to ask for it
+
+- **A view looks poorer than the ones on this page.** Initials where pictures
+  should be, no **Post**, **Edit** or **Discard** under a draft, or an address
+  to copy where a link should open.
+- **Your app is new to you, or it updated.** What an app lets a view do changes
+  from one release to the next.
+- **You are about to report a problem with a view.** The check's report is what
+  an issue needs first.
+
+Where no view shows at all, the check has nothing to run in. Ask your agent to
+run [`diagnose`](tools.md#diagnose) instead, which says whether your app shows
+views ([If your app shows no views](#if-your-app-shows-no-views)).
+
+### How to ask
+
+Ask your agent in your own words:
+
+> What can views do in this app?
+
+> Why does this view have no buttons?
+
+It runs [`check_views`](tools.md#check_views). You can also name the tool:
+"run check_views". There is nothing to switch on first. The check works with
+writes off, and it changes nothing in Mattermost.
+
+The check shows in the chat and says what it finds as it goes. As it opens it
+grows for a few seconds and shrinks back: that is one of its measurements.
+What this page shows of the check are screenshots, not live views like the
+ones above, because the check runs only inside an app.
+
+![The check as it opens in an app that passes everything on: four tiles in a row. Buttons and Pictures say Works, Links and Full screen say Press to try. Under them, a line that opens the technical details and a report.](assets/views/pictures/check-press-to-try-light.png#only-light){ width="640" }
+![The check as it opens in an app that passes everything on: four tiles in a row. Buttons and Pictures say Works, Links and Full screen say Press to try. Under them, a line that opens the technical details and a report.](assets/views/pictures/check-press-to-try-dark.png#only-dark){ width="640" }
+
+### What it tells you
+
+Each tile is one thing you would notice in a view, and says one of five things.
+
+| The tile says | What it means |
+|---|---|
+| **Works** | The check tried it in your app, and it worked. |
+| **Partly** | It works in some views and not in others. Press the tile to read which. |
+| **Not here** | Your app does not do it. A view does something else instead: see the next table. |
+| **Press to try** | Your app says it does it, which an app can say and still refuse. Press the tile and the check tries. **Links** opens your Mattermost in your browser. **Full screen** asks your app for the full screen, and shows a button that takes you back to the chat. |
+| **Checking** | The check has not finished with it yet. |
+
+Press any tile to read what it means for you, and press it again to close it.
+For a thing that is not there, the tile opens to a view as it looks where the
+thing works, beside one as it looks in your app:
+
+![The check in an app that only draws a view: all four tiles say Not here. Buttons is opened, to a draft with Post, Edit and Discard where it works, beside the same draft waiting in Mattermost in this app.](assets/views/pictures/check-buttons-missing-light.png#only-light){ width="640" }
+![The check in an app that only draws a view: all four tiles say Not here. Buttons is opened, to a draft with Post, Edit and Discard where it works, beside the same draft waiting in Mattermost in this app.](assets/views/pictures/check-buttons-missing-dark.png#only-dark){ width="640" }
+
+Nothing stops working where a tile says "Not here". A view does this instead:
+
+| | Where your app does it | Where it does not |
+|---|---|---|
+| **Buttons** | **Post**, **Edit** and **Discard** on a draft, **Mark read**, more of a thread, a channel opened in place | The draft waits in Mattermost for you to send, and a link opens the rest there |
+| **Pictures** | Profile pictures, custom emoji, previews of images and files | Initials, emoji names, and a file's name |
+| **Links** | A link opens in your browser | The view shows you the address, to copy |
+| **Full screen** | An image you open fills the screen | The image opens inside the view |
+
+Two things stop every view, and the check says them in a line above the tiles.
+
+- **The view and what it draws are from two versions of mm-mcp.** A view is a
+  page your app reads from mm-mcp, and what it draws is a tool's answer. After
+  mm-mcp is updated, an app may show one from before the update and the other
+  from after it. Ask for the check again, and if the line is still there,
+  start a new conversation or restart your app. Where it happens differs by
+  app:
+    - **Goose at 1.61.1 and VS Code at 1.149** start mm-mcp anew for each
+      conversation and keep it running while the conversation is open. So a
+      new conversation gets the version installed then, and an open one keeps
+      the version it started with. The line shows in one place: a conversation
+      from before the update, opened again after the app was restarted. The
+      app kept its answer and reads the page from the mm-mcp it starts now.
+      Asking for the check again there is enough.
+    - **Claude Code, as of 2.1.309,** keeps the page for a session, so a
+      session from before the update draws new answers in the old page. A new
+      session gets the current page.
+- **Your app hands a view nothing to draw.** A view draws what a tool
+  answered. An app that shows the view and does not pass that answer on leaves
+  it with plain text, or with nothing, and your agent answers in words.
+
+### What to do when something is not here
+
+"Not here" says something about your app. It is not a mistake in how you set
+mm-mcp up, and no setting of mm-mcp turns it on.
+
+- **Carry on.** Every view still shows, and does what the table above says
+  instead.
+- **Look at your app's settings.** Some apps hold a thing back in one mode and
+  not in another: Goose blocks every button in a view in its "approve" and
+  "smart approve" modes. [Which apps show views](#which-apps-show-views) says
+  what is known of each app.
+- **Update your app, and ask for the check again.** Apps add to what they let
+  a view do with their releases.
+- **Ask the makers of your app for it.** It is theirs to add.
+
+Open an issue with mm-mcp when the check and a view disagree: a tile says
+"Works" and a view still lacks the thing, or a view looks broken, not poorer.
+What the check found in an app this page does not list is welcome too.
+
+### Report what you found
+
+Under the tiles, **Technical details, and a report for an issue** opens
+everything the check tried, one by one, and a report. Press **Copy the report**
+and paste it into [an issue](https://github.com/vriesdemichael/mm-mcp/issues/new/choose).
+The report holds no credential, post or person, and not your server's address.
+
+It does name your app, its version, and the address of the frame your app draws
+views in. In a desktop app that address is one inside the app itself. In an app
+you use in a browser it is that app's site, so read the report before you post
+it if that site's name should stay private.
+
+Where your app lets it, your agent reads the report too, so you can ask it what
+the check found.
 
 ## If your app shows no views
 
@@ -168,14 +318,18 @@ the place where it waits. Send it, change it or clear it there.
 
 | App | Views | Good to know |
 |---|---|---|
-| VS Code | Yes, with `chat.mcp.apps.enabled` on | VS Code asks you before your agent drafts a post, as it does before each thing your agent does, reading included. Your own press in a view is not asked about again. |
-| Claude Code, in the Claude desktop app | Yes, to read | Threads and what you missed show, and on an `https` server a link opens after a confirmation. An image you open fills a pane of its own, and the button beside a view opens the whole view there. As of Claude Code 2.1.309 it passes nothing from a view on to mm-mcp, so a thread brings its pictures along, up to 1 MiB, and only an image's preview opens large. In the other views people show as initials, and a draft waits in Mattermost for you to send, with no Post, Edit or Discard. In a terminal, Claude Code shows text. |
+| VS Code | Yes, with `chat.mcp.apps.enabled` on | At 1.149 it does all the check tries: buttons, pictures, links and full screen. VS Code asks you before your agent drafts a post, as it does before each thing your agent does, reading included. Your own press in a view is not asked about again. |
+| Claude Code, in the Claude desktop app | Yes, without buttons | Threads and what you missed show, and on an `https` server a link opens after a confirmation. An image you open fills a pane of its own, and the button beside a view opens the whole view there. As of Claude Code 2.1.309 it passes nothing from a view on to mm-mcp, so a thread brings its pictures along, up to 1 MiB, and only an image's preview opens large. In the other views people show as initials, and a draft waits in Mattermost for you to send, with no Post, Edit or Discard. In a terminal, Claude Code shows text. |
 | Codex | Not checked | Nobody has tried it yet. In an app that shows no views, everything still works in words. |
-| Goose, the desktop app | Yes | In its "approve" and "smart approve" modes, Goose blocks every button in a view. The view then says so and offers to open Mattermost instead. |
+| Goose, the desktop app | Yes | Goose hands a view no pictures, so people show as initials. At 1.61 it says it gives a view the full screen and does not, so an image you open stays inside the view. In its "approve" and "smart approve" modes, Goose blocks every button in a view. The view then says so and offers to open Mattermost instead. |
 | Claude desktop, Claude on the web | Not confirmed | These apps cannot be tested by machine. A check by hand is recorded on [mm-mcp#37](https://github.com/vriesdemichael/mm-mcp/issues/37). |
 | An app without views | No | Your agent answers in words, and drafts wait in Mattermost. |
 
 VS Code and Goose are tested with every change to mm-mcp, because a machine can drive them.
+
+For an app that is not in this table, [Can I use MCP?](https://caniuse.dev)
+says what it supports of views, and [the check](#see-what-your-app-lets-a-view-do)
+measures what yours lets one do ([why apps differ](#why-apps-differ)).
 
 ## Questions people ask
 
