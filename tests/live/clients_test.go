@@ -390,18 +390,19 @@ func TestClientsRunTheCheckOfWhatTheyLetAViewDo(t *testing.T) {
 			run.drive("ready", nil)
 
 			run.send(script("check_views", map[string]any{}), approving(client))
-			shown := run.drive("view", map[string]any{"text": "It has tried all it can on its own"})
+			shown := run.drive("view", map[string]any{"text": "This check changed nothing in Mattermost"})
 			text := fmt.Sprint(shown["text"])
 			t.Logf("%s:\n%s", client, text)
-			mustContain(t, "the check", text, "What this app lets a view do", "Call a tool\nWorks", "Read a text file\nWorks", "Copy the report")
+			mustContain(t, "the check", text, "What views can do in this app", "Buttons\nWorks", "Technical details, and a report for an issue")
 
 			// What each was measured to do by hand before there was a check, at
-			// the versions the tests pin: a client that changes shows here.
+			// the versions the tests pin: a client that changes shows here. This
+			// reads what a person sees; the rows stay closed until opened.
 			switch client {
 			case "vscode":
-				mustContain(t, "the check in VS Code", text, "Read a picture\nWorks", "Read a PDF\nWorks", "content, structuredContent and _meta all arrived", "display modes: inline, fullscreen\n")
+				mustContain(t, "the check in VS Code", text, "Everything a view does works in this app.", "Pictures\nWorks", "Full screen\nWorks")
 			case "goose":
-				mustContain(t, "the check in Goose", text, "Missing: _meta", "Read a picture\nDoes not work", "Read a PDF\nDoes not work")
+				mustContain(t, "the check in Goose", text, "not everything they can do", "Pictures\nNot in this app", "Where it works", "In this app")
 			}
 
 			offered := run.offered()
