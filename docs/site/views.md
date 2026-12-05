@@ -247,13 +247,22 @@ Nothing stops working where a tile says "Not here". A view does this instead:
 
 Two things stop every view, and the check says them in a line above the tiles.
 
-- **Your app is showing an older copy of the view.** An app may keep the page
-  of a view it read from mm-mcp, and go on showing it after mm-mcp is updated.
-  Start a new conversation: Claude Code, as of 2.1.309, keeps the page for a
-  session, so a new one gets the current page. If the line is still there,
-  reconnect mm-mcp in your app, or restart the app. VS Code at 1.149 showed no
-  older copy however mm-mcp was updated under it: it starts mm-mcp anew for
-  each chat, and reads the page again when mm-mcp restarts in an open one.
+- **The view and what it draws are from two versions of mm-mcp.** A view is a
+  page your app reads from mm-mcp, and what it draws is a tool's answer. After
+  mm-mcp is updated, an app may show one from before the update and the other
+  from after it. Ask for the check again, and if the line is still there,
+  start a new conversation or restart your app. Where it happens differs by
+  app:
+    - **Goose at 1.61.1 and VS Code at 1.149** start mm-mcp anew for each
+      conversation and keep it running while the conversation is open. So a
+      new conversation gets the version installed then, and an open one keeps
+      the version it started with. The line shows in one place: a conversation
+      from before the update, opened again after the app was restarted. The
+      app kept its answer and reads the page from the mm-mcp it starts now.
+      Asking for the check again there is enough.
+    - **Claude Code, as of 2.1.309,** keeps the page for a session, so a
+      session from before the update draws new answers in the old page. A new
+      session gets the current page.
 - **Your app hands a view nothing to draw.** A view draws what a tool
   answered. An app that shows the view and does not pass that answer on leaves
   it with plain text, or with nothing, and your agent answers in words.

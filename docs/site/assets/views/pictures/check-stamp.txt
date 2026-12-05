@@ -1,4 +1,4 @@
-check dc991e348a769ba9018fcdd6280775ca025f432291ae51cac6cb14fa852183c5
+check e636285d2dfc0683e9b3602f6d168050a31205bf24a19b3e602028242d00e2ba
 picture check-press-to-try-light.png
 picture check-press-to-try-dark.png
 picture check-buttons-missing-light.png

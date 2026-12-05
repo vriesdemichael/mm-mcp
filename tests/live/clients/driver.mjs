@@ -92,14 +92,17 @@ async function clickButton(frame, name) {
   if (!clicked) throw new Error(`no button matches ${name}`);
 }
 
-// viewFrame is the frame below the window whose text holds text. Not finding
+// viewFrame is the frame below the window whose text holds text, holds also
+// where that is given, and does not hold without where that is. Not finding
 // it, it says which frames it saw.
-async function viewFrame(page, text) {
+async function viewFrame(page, text, without, also) {
+  const wanted = `a view that shows ${JSON.stringify(text)}${also ? ` and ${JSON.stringify(also)}` : ""}${without ? ` and not ${JSON.stringify(without)}` : ""}`;
   try {
-    return await until(`a view that shows ${JSON.stringify(text)}`, async () => {
+    return await until(wanted, async () => {
       for (const frame of page.frames()) {
         if (frame === page.mainFrame()) continue;
-        if ((await frameText(frame)).includes(text)) return frame;
+        const shown = await frameText(frame);
+        if (shown.includes(text) && (!also || shown.includes(also)) && !(without && shown.includes(without))) return frame;
       }
       return null;
     });
@@ -127,12 +130,22 @@ function count(text, word) {
 const clients = {
   goose: {
     async ready(page) {
-      await until("Goose's chat input", async () => page.getByTestId("chat-input").isVisible());
+      await until("Goose's chat input", async () => chatInput(page).isVisible());
     },
     async type(page, message) {
-      const input = page.getByTestId("chat-input");
+      const input = chatInput(page);
       await input.fill(message);
       await input.press("Enter");
+    },
+    async newChat(page) {
+      await page.getByRole("button", { name: "New Chat" }).first().click();
+    },
+    async restartServer() {
+      throw new Error("Goose offers no restart of one extension: start a new conversation");
+    },
+    // The sidebar lists the conversations, the newest on top.
+    async reopen(page, title) {
+      await page.getByText(title, { exact: true }).last().click();
     },
   },
   vscode: {
@@ -173,15 +186,53 @@ const clients = {
       await page.keyboard.insertText(message);
       await page.keyboard.press("Enter");
     },
+    async newChat(page) {
+      await page.locator('a.action-label[aria-label^="New Chat"]').first().click();
+    },
+    // A running server is offered Stop Server alone. VS Code's agent host
+    // starts a stopped one again by itself, within seconds; where it has not,
+    // this starts it.
+    async restartServer(page) {
+      await (await serverAction(page, /Stop Server/)).click();
+      await page.keyboard.press("Escape");
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      await startServer(page);
+    },
+    async reopen(page, title) {
+      await runCommand(page, "Chat Agent Sessions: Show Agent Sessions Sidebar");
+      const session = page.getByText(title, { exact: true }).first();
+      await until(`the conversation ${title} among the sessions`, async () => session.isVisible());
+      await session.click();
+    },
   },
 };
 
+// chatInput is the input of the conversation Goose shows. Goose keeps the
+// input of a conversation it left in the page, out of sight.
+function chatInput(page) {
+  return page.locator('[data-testid="chat-input"]:visible').last();
+}
+
+// serverAction opens the server's actions from the list of servers, and
+// answers with the one named, once it shows.
+async function serverAction(page, name) {
+  await runCommand(page, "MCP: List Servers");
+  const server = page.locator(".quick-input-widget .monaco-list-row", { hasText: args.server }).first();
+  await until(`the ${args.server} server in the list`, async () => server.isVisible());
+  await server.click();
+  const action = page.locator(".quick-input-widget .monaco-list-row", { hasText: name }).first();
+  await until(`the server's ${name} action`, async () => action.isVisible());
+  return action;
+}
+
 // runCommand runs a VS Code command through the command palette.
 // A command an extension contributes is listed only once the extension host
-// has started, so the query is typed again until the command shows.
+// has started, so the query is typed again until the command shows. While
+// no command matches, the palette offers to ask the chat what was typed, in a
+// row that holds the command's name too: that row is not the command.
 async function runCommand(page, name) {
   const input = page.locator(".quick-input-widget input");
-  const row = page.locator(".quick-input-widget .monaco-list-row", { hasText: name }).first();
+  const row = page.locator(".quick-input-widget .monaco-list-row", { hasText: name }).filter({ hasNotText: "Ask in Chat" }).first();
   await until(`the command ${name}`, async () => {
     if (await row.isVisible()) return true;
     if (!(await input.isVisible())) {
@@ -275,9 +326,29 @@ const commands = {
     return {};
   },
 
-  // view waits for a view that shows text, and answers with all it shows.
+  // newchat leaves the conversation that is open and starts another.
+  async newchat(page) {
+    await clients[args.client].newChat(page);
+    return {};
+  },
+
+  // restartserver stops the mm-mcp the open conversation uses, and starts it
+  // again.
+  async restartserver(page) {
+    await clients[args.client].restartServer(page);
+    return {};
+  },
+
+  // reopen shows the earlier conversation of that title again.
+  async reopen(page) {
+    await clients[args.client].reopen(page, args.title);
+    return {};
+  },
+
+  // view waits for a view that shows text, also where that is given, and not
+  // without where that is, and answers with all it shows.
   async view(page) {
-    const frame = await viewFrame(page, args.text);
+    const frame = await viewFrame(page, args.text, args.without, args.also);
     return { text: await frameText(frame) };
   },
 

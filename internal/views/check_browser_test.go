@@ -337,18 +337,21 @@ func TestACheckHoldsAReadToWhatItShouldBe(t *testing.T) {
 	}
 }
 
-// A client that keeps a page for its session goes on drawing the old one after
-// the server is rebuilt.
-func TestACheckDrawnByAnOlderPageSaysToStartANewSession(t *testing.T) {
+// A page and an answer from two builds of mm-mcp: a client kept the page for
+// its session and drew it after an update, or kept the answer and drew it
+// again with the new page when the conversation was reopened. A stamp says
+// that they differ, not which is the older, so the check names both and has
+// the person ask again.
+func TestACheckWhosePageAndAnswerAreFromTwoBuildsSaysToAskAgain(t *testing.T) {
 	h := openHost(t)
 	i := h.mountCheck(map[string]any{"result": checkResult("a-newer-build")})
 	report, _ := h.reported(i)
 	h.wantStatus(report, "page_age", "fails")
-	if !mentioning(report.Effects, "start a new session") {
-		t.Errorf("an older page means %v", report.Effects)
+	if !mentioning(report.Effects, "Ask for the check again") {
+		t.Errorf("a page and an answer from two builds mean %v", report.Effects)
 	}
 	// It stops every view, so the page says it above the tiles.
-	if warning := h.text(i, ".check-headline + .check-warning"); !strings.Contains(warning, "start a new session") {
+	if warning := h.text(i, ".check-headline + .check-warning"); !strings.Contains(warning, "asked for before mm-mcp was updated, or your app kept an older copy") || !strings.Contains(warning, "start a new conversation or restart your app") {
 		t.Errorf("above the tiles the page says %q", warning)
 	}
 }

@@ -23,7 +23,7 @@ The report gets pasted into issues, which decides what it holds of the person an
 - **It names the app**, as the host named itself and by the origin of the frame the view sits in, since which app it was is the first thing an issue needs.
 - **It stays small.** The server keeps one report, at most 16 KiB, in memory, until it stops. So the report keeps the latest twenty of the host's changes of mode and size, and counts the rest.
 
-The check reads its own age. The page carries a stamp of what this build's pages were made from, and compares it with the one the call's result carries, since a client may keep a page for a session and go on drawing it after the server has been rebuilt.
+The check says when its page and its answer are from two builds of mm-mcp. The page carries a stamp of what this build's pages were made from, and compares it with the one the call's result carries. Either may be the older. A client may keep a page for a session and draw later answers in it after mm-mcp was updated, and a client may keep an answer and draw it again, in the page of the mm-mcp it starts then, when the conversation is reopened. A stamp says that the two differ, not which is the older, so the check names both causes and has the person ask for the check again. The client tests update mm-mcp under each client and hold where the two differ (ADR-036).
 
 A person whose view shows no buttons cannot tell mm-mcp's fault from their client's, and neither can whoever reads their issue. A measurement taken in their client, at their version, on their machine, answers it, where a table of clients kept by hand is out of date with each client's release.
 
