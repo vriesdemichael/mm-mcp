@@ -138,13 +138,16 @@ following.
   policy MCP Apps sets for such a page. Its pictures and presses go through the
   application, and it takes messages from the application's window alone.
 - **A check you ask for, which tries the network.** `check_views` shows a page
-  of its own, which draws nothing from Mattermost. It declares your server's
-  address and tries to reach it, to see whether the application lets it: a
-  request that carries no cookie, and your server's own icon, a public picture.
-  It reads nothing of what comes back. It also tries an address that never
-  resolves. Its report holds no credential, post or person, and not your
-  server's address; it names the application, its version, and the address the
-  application shows views from.
+  of its own, which draws nothing from Mattermost. It reads one thing from
+  there, through the application as a view reads any picture: your own profile
+  picture, of which it reports only whether it arrived. It declares your
+  server's address and tries to reach it, to see whether the application lets
+  it: a request that carries no cookie, and your server's own icon, a public
+  picture. It reads nothing of what comes back. It also tries an address that
+  never resolves. Its report holds no credential, post or person, and not your
+  server's address. It names the application, its version, and the address of
+  the frame the application draws views in: an address inside a desktop
+  application, and the application's own site where you use it in a browser.
 - **What stays behind.** The application keeps the view's data in its
   conversation history, as it keeps a tool's text answer: who wrote what, who
   reacted with what, and a proposal's text. Pictures are read again when a

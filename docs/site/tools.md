@@ -532,10 +532,14 @@ states before it acts ([below](#how-a-write-is-checked)).
 
 `check_views`: Check this client's views [view](views.md#see-what-your-app-lets-a-view-do){ .mm-view-badge } { #check_views }
 :   Measures what your app lets a view do, which `diagnose` cannot see from the
-    server: it shows you a check, as a view, that tries reading pictures and
-    files, calling tools, reaching the network, opening links and going
-    fullscreen, and shows what a view looks like in your app for each thing it
-    cannot do there. Your agent calls it when you
+    server. It shows you a check, as a view, with four tiles: buttons,
+    pictures, links and full screen. Each says whether your app does it, and
+    opens to what a view looks like in your app where it does not. To find
+    out, the check reads a picture and two files of its own and your own
+    profile picture, calls a tool that changes nothing, and tries to reach
+    your Mattermost server's address. When you press for it, it opens your
+    Mattermost in your browser and asks your app for the full screen. It
+    changes nothing in Mattermost. Your agent calls it when you
     ask what your app can do, or why a view shows no pictures, buttons or links.
     In an app that shows no views it shows nothing, and says so.
     [Views](views.md#see-what-your-app-lets-a-view-do) has pictures of it, and

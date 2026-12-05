@@ -5,7 +5,7 @@ search:
 
 # ADR-022: MCP Apps views, on show and on every post
 
-mm-mcp adopts MCP Apps. Four views exist: a thread and what is unread through `show`, a post as posted after `create_post`, `dm` and `group_message`, and a proposal after `propose_post`; this record holds for every one. In a client that renders them, a view puts what the person should see in front of them, laid out as Mattermost lays it out; a client that renders none gets text.
+mm-mcp adopts MCP Apps. Four views draw Mattermost: a thread and what is unread through `show`, a post as posted after `create_post`, `dm` and `group_message`, and a proposal after `propose_post`; this record holds for every one. In a client that renders them, a view puts what the person should see in front of them, laid out as Mattermost lays it out; a client that renders none gets text.
 
 A view sits only on a tool whose every call the person should see, never on a tool the model reads with:
 

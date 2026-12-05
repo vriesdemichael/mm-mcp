@@ -25,7 +25,7 @@ A client that renders views is not placed on a ladder. Each thing a view asks of
 Four rules hold for every row.
 
 - **A host is taken at its word where it says no.** A capability it leaves out at the handshake is never tried: the view draws the fallback from the start, with no button that cannot work.
-- **A host that says yes and then refuses gets the fallback when it refuses.** Where the person pressed for it, a button or a link, the view says in one sentence that this app does not do it here, and offers the way through Mattermost or the address to copy. Where they did not, a picture or the full screen, the fallback is drawn without a word: initials, or the image left open in its post. Goose's approval modes refuse every call a view makes, after declaring them.
+- **A host that says yes and then refuses gets the fallback when it refuses.** Where the person pressed for the thing itself, a button or a link, the view says in one sentence that this app does not do it here, and offers the way through Mattermost or the address to copy. Where it only comes with something else, a picture with a post or the full screen with an image the person opened, the fallback is drawn without a word: initials, or the image left open in its post. Goose's approval modes refuse every call a view makes, after declaring them.
 - **A fallback changes nothing and asks nothing.** It never posts, never asks the person a question (ADR-033), and never tries again on its own what was refused: a link is asked for again only at the person's next press, and the full screen not again.
 - **A fallback does not go by the client's name.** It follows what the host declares and answers. The one exception is measured and bounded: to Claude Code, a thread brings its pictures along (ADR-022).
 
@@ -33,11 +33,11 @@ A new thing a view asks of its host comes with its fallback, a row here, a brows
 
 The clients named here are examples, as measured when this was written. Which client gives what is kept in no record, since it changes with each client's release. The client tests hold it at the pinned versions (ADR-036), the Views page says it for people, and the check measures it in the client at hand (ADR-039).
 
-The people who use mm-mcp do not choose their client for its MCP Apps support, and no client measured gives a view everything. A view that showed nothing wherever one thing was missing would show nothing nearly everywhere.
+The people who use mm-mcp do not choose their client for its MCP Apps support, and of the three clients measured, one gives a view all four things the check's tiles hold. A view that showed nothing wherever one thing was missing would show nothing in the other two.
 
 ## Not chosen
 
-- **Requiring a client that passes everything on**: No client measured does, and a person's client is rarely theirs to choose.
+- **Requiring a client that passes everything on**: Of the three clients measured, one passes on all four things the check's tiles hold, and a person's client is rarely theirs to choose.
 - **Named tiers, such as basic and full**: Clients do not fall on a ladder: one passes calls on and no pictures, another neither, so a tier would misstate both.
 - **Deciding by the client's name and version**: A name says nothing of the next release, and a client mm-mcp has never seen would get no view at all.
 - **Hiding a view where something is missing**: What the view still shows, a thread laid out as Mattermost lays it out, is most of why it is there.
