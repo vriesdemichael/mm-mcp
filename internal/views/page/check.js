@@ -501,6 +501,9 @@ function reportText() {
     views: tilesFound(),
     checks,
     display_changes: state.changes,
+    // Everything the frame's policy stopped, the check's own tries among them:
+    // anything else here is the page itself stopped from drawing.
+    policy_violations: state.violations,
     effects: effects(),
     not_measured: ["whether the model sees _meta or structuredContent", "where the client stores a result on disk"],
   };

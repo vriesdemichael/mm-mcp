@@ -86,6 +86,7 @@ type checkReport struct {
 	Modes            []string            `json:"available_display_modes"`
 	Checks           map[string]checkRow `json:"checks"`
 	Changes          []map[string]any    `json:"display_changes"`
+	Violations       []map[string]string `json:"policy_violations"`
 	Views            map[string]string   `json:"views"`
 	Effects          []string            `json:"effects"`
 	NotMeasured      []string            `json:"not_measured"`
@@ -405,6 +406,18 @@ func TestTheCheckReportsWhatAPolicyStopsAndWhatTheHostSaidItApproved(t *testing.
 	if !strings.Contains(report.Checks["policy"].Detail, "still stops it") {
 		t.Errorf("the policy row says %q", report.Checks["policy"].Detail)
 	}
+
+	// Under the strictest policy a client gives a view, the only things
+	// stopped are the check's own four tries of the network: the page draws
+	// itself, its marks and its pictures with nothing a policy can stop.
+	if len(report.Violations) != 4 {
+		t.Errorf("the policy stopped %d things, want the four tries: %v", len(report.Violations), report.Violations)
+	}
+	for _, violation := range report.Violations {
+		if directive := violation["directive"]; directive != "connect-src" && directive != "img-src" {
+			t.Errorf("the policy stopped the page itself: %v", violation)
+		}
+	}
 }
 
 // Without a policy in the way, an address that does not exist is not reported
@@ -679,5 +692,58 @@ func TestAPressOnATileNotTriedYetTriesIt(t *testing.T) {
 	h.in(refused, "return [d.querySelectorAll(\"[data-panel='fullscreen'] .check-example\").length, d.querySelectorAll('.check-try').length];", &drawn)
 	if drawn[0] != 2 || drawn[1] != 0 {
 		t.Errorf("a refused full screen opens to %d pictures and %d presses, want 2 and none", drawn[0], drawn[1])
+	}
+}
+
+// The check is needed most where a host gives a view nothing, so what it says
+// and shows there needs nothing of what it found missing: no picture read to
+// show that pictures are missing, no call to show that buttons are, no link
+// and no other mode (ADR-040).
+func TestTheCheckShowsWhatIsMissingWithNothingFromTheHost(t *testing.T) {
+	h := openHost(t)
+	i := h.mountCheck(map[string]any{
+		"without":   []string{"openLinks", "serverTools", "serverResources", "updateModelContext", "message"},
+		"resources": map[string]any{},
+		"tools":     map[string]any{},
+		"modes":     []string{"inline"},
+		"result":    map[string]any{"content": []any{map[string]any{"type": "text", "text": "Shown"}}},
+	})
+	h.within(time.Minute, fmt.Sprintf("mmHost.frames[%d].iframe.contentDocument.querySelector(\".check-headline[data-finished='true']\")", i))
+
+	var before, after [4]int
+	asked := "return [f.calls.length, f.reads.length, f.links.length, f.asked.length];"
+	h.in(i, asked, &before)
+	for _, feature := range []string{"buttons", "pictures", "links", "fullscreen"} {
+		if found := h.found(i, feature); found != "missing" {
+			t.Fatalf("%s is %q in a host that gives nothing", feature, found)
+		}
+		h.click(i, "[data-feature='"+feature+"']")
+		var drawn struct {
+			Pictures int `json:"pictures"`
+			Fetched  int `json:"fetched"`
+			Empty    int `json:"empty"`
+		}
+		h.in(i, "const panel = d.querySelector(\"[data-panel='"+feature+"']\");"+
+			"return {pictures: panel.querySelectorAll('.check-example').length,"+
+			" fetched: d.querySelectorAll('img, image, [src], [href], a, object, embed, iframe').length,"+
+			" empty: [...panel.querySelectorAll('.check-sample')].filter((sample) => sample.getBoundingClientRect().height < 20).length};", &drawn)
+		if drawn.Pictures != 2 || drawn.Empty != 0 {
+			t.Errorf("%s opens to %d pictures, %d of them empty", feature, drawn.Pictures, drawn.Empty)
+		}
+		// The one anchor on the page is the check's own try, among the details.
+		if drawn.Fetched != 1 {
+			t.Errorf("with %s opened, the page holds %d things that are fetched or followed, want the details' one link", feature, drawn.Fetched)
+		}
+	}
+	// The face that stands for a person's picture is drawn, not read.
+	h.click(i, "[data-feature='pictures']")
+	var face float64
+	h.in(i, "return d.querySelector('.check-sample svg.check-portrait rect') ? d.querySelector('.check-portrait').getBoundingClientRect().width : 0;", &face)
+	if face < 16 {
+		t.Errorf("the drawn face is %v pixels wide", face)
+	}
+	h.in(i, asked, &after)
+	if before != after {
+		t.Errorf("opening the tiles asked the host for something: calls, reads, links and modes went from %v to %v", before, after)
 	}
 }
