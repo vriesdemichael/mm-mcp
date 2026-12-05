@@ -40,7 +40,7 @@ const noViewsToCheck = "Nothing was shown: this MCP client renders no MCP Apps v
 
 // checkShown is what check_views tells the model it put in front of the person.
 const checkShown = "Shown to the person: a check of what this client lets a view do. It runs in the view, and the person can press to try more. " +
-	"Its report reaches you only where this client passes a view's context on; otherwise ask the person to paste it from the view. " +
+	"Its report reaches you only where this client passes a view's context on; otherwise ask the person to open the technical details under the check and paste the report from there. " +
 	"diagnose then says what reached this server."
 
 type checkViewsInput struct{}
@@ -259,7 +259,7 @@ func viewCheckCheck(ctx context.Context) doctor.Check {
 	if log.report == "" {
 		return doctor.Check{
 			Name: "view check", Status: doctor.OK, Detail: detail,
-			Next: "What a view can do here shows nowhere in a request. When the person asks, check_views measures it; where this client passes nothing on, its report waits in the view for them to paste.",
+			Next: "What a view can do here shows nowhere in a request. When the person asks, check_views measures it; where this client passes nothing on, its report waits under the check's technical details for them to paste.",
 		}
 	}
 	return doctor.Check{

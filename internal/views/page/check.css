@@ -61,7 +61,8 @@
   cursor: pointer;
 }
 .check-tile:hover { background: var(--mm-bg-hover); }
-.check-tile:disabled { cursor: progress; }
+.check-tile[aria-disabled="true"] { cursor: progress; }
+.check-tile[aria-disabled="true"]:hover { background: var(--mm-bg); }
 .check-tile[aria-expanded="true"] { border-color: var(--mm-link); box-shadow: inset 0 0 0 1px var(--mm-link); }
 .check-tile[data-found="missing"], .check-tile[data-found="partly"] { background: var(--mm-warning-bg); border-color: var(--mm-border-strong); }
 .check-mark { grid-row: span 2; display: grid; place-items: center; inline-size: 22px; block-size: 22px; border-radius: var(--mm-radius-full); background: var(--mm-bg-hover); color: var(--mm-text-muted); }

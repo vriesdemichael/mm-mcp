@@ -145,13 +145,14 @@ a view shows no pictures, buttons or links, and it shows a check with
 [`check_views`](tools.md#check_views). The check is small: one tile each for
 buttons, pictures, links and full screen, marked as working in your app or not.
 Press a tile to see what it means. For one that does not work, that is a view
-as it looks where the thing works, beside one as it looks in your app. Links
-and full screen say "Press to try" until you press them: an app can say it does
-them and still refuse, so the check tries.
+as it looks where the thing works, beside one as it looks in your app. Where
+your app says it opens links or gives the full screen, that tile says "Press to
+try" until you press it: an app can say so and still refuse, so the check tries.
 
 Everything the check tried, one by one, is under its technical details, closed
 until you open them, with a report. The report holds no credential, post or
-person, and not your server's address, so you can paste it into an issue. Where your app lets it,
+person, and not your server's address, so you can paste it into an issue. It
+does name your app and its version. Where your app lets it,
 your agent can read the report too.
 
 ## If your app shows no views
