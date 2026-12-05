@@ -401,13 +401,23 @@ func TestClientsRunTheCheckOfWhatTheyLetAViewDo(t *testing.T) {
 			switch client {
 			case "vscode":
 				mustContain(t, "the check in VS Code", text, "Nothing found missing so far.", "Pictures\nWorks", "Links\nPress to try", "Full screen\nPress to try")
-				// VS Code gives the full screen when the view asks for it. Links
-				// is not pressed here, since that opens the machine's browser:
-				// pressed by hand at 1.149, VS Code took the link.
+				// What VS Code says it does, it does when the view asks: it takes
+				// a link, which opens the test's Mattermost in the machine's
+				// browser, and gives the full screen. With both tried, nothing a
+				// view does is missing there.
+				link := run.drive("press", map[string]any{"text": "What views can do in this app", "button": "^Links", "until": "Links\nWorks"})
+				mustContain(t, "the check in VS Code, with a link taken", fmt.Sprint(link["text"]), "A link in a view opens: the app took this one.")
 				full := run.drive("press", map[string]any{"text": "What views can do in this app", "button": "^Full screen", "until": "Full screen\nWorks"})
-				mustContain(t, "the check in VS Code, given the full screen", fmt.Sprint(full["text"]), "An image you open in a view fills the screen.", "Back to the chat")
+				mustContain(t, "the check in VS Code, given the full screen", fmt.Sprint(full["text"]), "Nothing a view does is missing in this app.", "An image you open in a view fills the screen.", "Back to the chat")
 			case "goose":
-				mustContain(t, "the check in Goose", text, "not everything they can do", "Pictures\nNot here")
+				mustContain(t, "the check in Goose", text, "not everything they can do", "Pictures\nNot here", "Links\nPress to try", "Full screen\nPress to try")
+				// Goose says it does both. It takes a link, which opens the
+				// test's Mattermost in the machine's browser. The full screen it
+				// lists and then does not give, as seen at 1.61.
+				link := run.drive("press", map[string]any{"text": "What views can do in this app", "button": "^Links", "until": "Links\nWorks"})
+				mustContain(t, "the check in Goose, with a link taken", fmt.Sprint(link["text"]), "A link in a view opens: the app took this one.")
+				full := run.drive("press", map[string]any{"text": "What views can do in this app", "button": "^Full screen", "until": "Full screen\nNot here"})
+				mustContain(t, "the check in Goose, refused the full screen", fmt.Sprint(full["text"]), "This app did not give the view the full screen when it asked.")
 			}
 
 			offered := run.offered()
