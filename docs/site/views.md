@@ -159,13 +159,24 @@ So mm-mcp never depends on a view. Every answer also comes as text, and a view
 that lacks one thing keeps the rest and does something else in its place
 ([what it does instead](#what-it-tells-you)).
 
-Two public tables say what apps support, and neither says what an app lets a
-view do, which is why there is a check:
+[Can I use MCP?](https://caniuse.dev) keeps a public table of what each app
+supports of MCP, views included, one thing at a time and with the date each app
+was checked. On 5 December 2026 it listed 25 apps. Of those, 16 showed views,
+13 passed a view's presses on, 14 handed it pictures, 15 opened its links and
+13 gave it the full screen. Look there to see what to expect from an app before
+you choose it, or to compare apps. The four tiles of the check are these rows
+of its table:
 
-- The MCP project's [extension support matrix](https://modelcontextprotocol.io/extensions/client-matrix)
-  says which apps show views at all, yes or no.
-- [canimcp.dev](https://canimcp.dev), a table in the style of caniuse, says
-  which parts of MCP itself each app supports. It does not list views.
+| Tile | Row on caniuse.dev |
+|---|---|
+| **Buttons** | `serverTools` |
+| **Pictures** | `serverResources` |
+| **Links** | `openLinks` |
+| **Full screen** | `availableDisplayModes`, fullscreen |
+
+The table says what was found in an app on the day it was checked. The check
+says what your own app does today, at your version and with your settings, and
+what that means for mm-mcp's views.
 
 ### When to ask for it
 
@@ -270,10 +281,9 @@ the place where it waits. Send it, change it or clear it there.
 
 VS Code and Goose are tested with every change to mm-mcp, because a machine can drive them.
 
-For an app that is not in this table, the MCP project's
-[extension support matrix](https://modelcontextprotocol.io/extensions/client-matrix)
-says whether it shows views at all, and [the check](#see-what-your-app-lets-a-view-do)
-measures what it lets one do ([why apps differ](#why-apps-differ)).
+For an app that is not in this table, [Can I use MCP?](https://caniuse.dev)
+says what it supports of views, and [the check](#see-what-your-app-lets-a-view-do)
+measures what yours lets one do ([why apps differ](#why-apps-differ)).
 
 ## Questions people ask
 

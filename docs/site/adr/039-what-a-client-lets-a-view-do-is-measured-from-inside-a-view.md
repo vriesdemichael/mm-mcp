@@ -30,3 +30,4 @@ A person whose view shows no buttons cannot tell mm-mcp's fault from their clien
 - **The server's address in the report**: The report is pasted into public issues, and an address names an organisation.
 - **Running the check on every view, unasked**: It reaches the network and reads fixtures, which a view that draws a thread promises not to do.
 - **A table of clients and versions in the documentation, in place of a check**: It is out of date with each client's release, and says nothing of a client nobody tried.
+- **A public table, such as caniuse.dev, in place of a check**: It says what a client did on the day it was checked there, not what this person's client does at their version and with their settings, and not what that means for mm-mcp's views. The Views page links it, for choosing and comparing clients.
