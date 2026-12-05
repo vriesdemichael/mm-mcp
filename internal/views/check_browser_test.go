@@ -605,8 +605,8 @@ func TestAPersonTriesALinkFromThePageItself(t *testing.T) {
 	h.reported(i)
 	h.in(i, "d.querySelector('.check-more').open = true; return true;", nil)
 	h.untilIn(i, "d.querySelector('.check-more').open")
+	// The tile has only the host's word for it, so a press on it tries it.
 	h.click(i, "[data-feature='links']")
-	h.click(i, "[data-panel='links'] .check-try")
 	h.untilIn(i, "d.querySelector(\"[data-check='open_link'] .check-status\").dataset.status === 'works'")
 	if found := h.found(i, "links"); found != "works" {
 		t.Errorf("after a press the host took, links are %q", found)
@@ -616,6 +616,17 @@ func TestAPersonTriesALinkFromThePageItself(t *testing.T) {
 	if len(opened) != 1 || opened[0] != checkServer {
 		t.Errorf("the host was asked to open %v", opened)
 	}
+	// Once tried, the tile opens and closes like the others, and what it
+	// opened offers to try again.
+	h.untilIn(i, "d.querySelector(\"[data-panel='links'] .check-try\")")
+	h.click(i, "[data-feature='links']")
+	h.click(i, "[data-feature='links']")
+	h.in(i, "return f.links;", &opened)
+	if len(opened) != 1 {
+		t.Errorf("opening and closing a tile that was tried opened %v", opened)
+	}
+	h.click(i, "[data-panel='links'] .check-try")
+	h.untilIn(i, "f.links.length === 2")
 	var open bool
 	h.in(i, "return d.querySelector('.check-more').open;", &open)
 	if !open {
@@ -641,5 +652,32 @@ func TestWhatAHostDoesNotOfferHasNoPress(t *testing.T) {
 		if drawn[0] != 2 || drawn[1] != 0 {
 			t.Errorf("%s opens to %d pictures and %d presses, want 2 and none", feature, drawn[0], drawn[1])
 		}
+	}
+}
+
+// A press on a tile the host only says it does asks the host, and the tile
+// says what it answered: full screen where the host gives it, and not here
+// where the host answers with another mode.
+func TestAPressOnATileNotTriedYetTriesIt(t *testing.T) {
+	h := openHost(t)
+	granted := h.mountCheck(map[string]any{"grantDisplayModes": true})
+	refused := h.mountCheck(nil)
+	h.reported(granted)
+	h.reported(refused)
+	for _, i := range []int{granted, refused} {
+		if found := h.found(i, "fullscreen"); found != "offered" {
+			t.Fatalf("before a press, full screen is %q", found)
+		}
+		h.click(i, "[data-feature='fullscreen']")
+	}
+	h.untilIn(granted, "d.querySelector(\"[data-feature='fullscreen']\").dataset.found === 'works'")
+	h.untilIn(refused, "d.querySelector(\"[data-feature='fullscreen']\").dataset.found === 'missing'")
+	// Where it was given, the view is in it, and offers the way back.
+	h.untilIn(granted, "d.documentElement.dataset.display === 'fullscreen' && d.querySelector(\"[data-panel='fullscreen'] .check-try\")")
+	// Where it was refused, the tile opens to the two pictures and no press.
+	var drawn [2]int
+	h.in(refused, "return [d.querySelectorAll(\"[data-panel='fullscreen'] .check-example\").length, d.querySelectorAll('.check-try').length];", &drawn)
+	if drawn[0] != 2 || drawn[1] != 0 {
+		t.Errorf("a refused full screen opens to %d pictures and %d presses, want 2 and none", drawn[0], drawn[1])
 	}
 }

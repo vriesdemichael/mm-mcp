@@ -627,7 +627,8 @@ const FEATURES = [
       return found === "offered" ? t("check.links_offered") : t("check.links_works");
     },
     sample: linkSample,
-    attempt: () => tryButton(t("check.try_link"), () => pressLink("open_link", SERVER)),
+    attempt: () => pressLink("open_link", SERVER),
+    again: () => tryButton(t("check.try_link"), () => pressLink("open_link", SERVER)),
   },
   {
     id: "fullscreen",
@@ -638,7 +639,8 @@ const FEATURES = [
       return found === "offered" ? t("check.fullscreen_offered") : t("check.fullscreen_works");
     },
     sample: screenSample,
-    attempt: () => state.context.displayMode === "fullscreen"
+    attempt: () => pressDisplay("display_fullscreen", "fullscreen"),
+    again: () => state.context.displayMode === "fullscreen"
       ? tryButton(t("check.try_inline"), () => pressDisplay("display_inline", "inline"))
       : tryButton(t("check.try_fullscreen"), () => pressDisplay("display_fullscreen", "fullscreen")),
   },
@@ -736,7 +738,8 @@ function markOf(found) {
 
 // tileOf is a thing a person notices, small: what it is and whether it works
 // here. A press opens what there is to say of it under the tiles, and another
-// closes it, so the view stays small until asked.
+// closes it, so the view stays small until asked. A press on a thing not tried
+// yet tries it, so its tile says what was found and not what the host said.
 function tileOf(feature) {
   const found = feature.found();
   const mark = markOf(found);
@@ -749,6 +752,12 @@ function tileOf(feature) {
     "aria-controls": "check-panel",
     disabled: found === "trying",
     onclick: () => {
+      if (found === "offered" && feature.attempt) {
+        state.picked = feature.id;
+        render();
+        feature.attempt();
+        return;
+      }
       state.picked = picked ? "" : feature.id;
       render();
     },
@@ -769,7 +778,7 @@ function panelOf(feature) {
     lacking(found) && feature.sample ? el("div", { class: "check-compare", "aria-hidden": "true" },
       example(t("check.example_works"), feature.sample(true), false),
       example(t("check.example_here"), feature.sample(false), true)) : null,
-    !lacking(found) && feature.attempt ? el("div", { class: "check-attempt" }, feature.attempt()) : null);
+    found === "works" && feature.again ? el("div", { class: "check-attempt" }, feature.again()) : null);
 }
 
 // What stands in the way of every view, said before the rest.

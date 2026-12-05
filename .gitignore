@@ -9,6 +9,7 @@
 /docs/.venv/
 /docs/site/assets/views/page.html
 /docs/site/assets/views/host.js
+/docs/site/assets/views/check.json
 __pycache__/
 
 # Release build output.
