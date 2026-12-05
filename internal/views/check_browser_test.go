@@ -174,8 +174,17 @@ func TestTheCheckFindsWhatAFullHostDoes(t *testing.T) {
 		t.Errorf("the server was sent %q", sent)
 	}
 
-	// The page says what a person notices, and draws no picture of what is
-	// missing, since nothing is.
+	// The page says what a person notices, small, with nothing opened until a
+	// press, and draws no picture of what is missing, since nothing is.
+	var panels int
+	h.in(i, "return d.querySelectorAll('.check-panel').length;", &panels)
+	if panels != 0 {
+		t.Errorf("%d things are opened before anyone pressed", panels)
+	}
+	h.click(i, "[data-feature='buttons']")
+	if said := h.text(i, "[data-panel='buttons'] .check-said"); !strings.Contains(said, "post, edit or discard") {
+		t.Errorf("a press on Buttons says %q", said)
+	}
 	for _, feature := range []string{"buttons", "pictures", "links", "fullscreen", "agent"} {
 		if found := h.found(i, feature); found != "works" {
 			t.Errorf("%s is %q on the page", feature, found)
@@ -195,6 +204,13 @@ func TestTheCheckFindsWhatAFullHostDoes(t *testing.T) {
 	h.in(i, "return d.querySelector('.check-more').open;", &open)
 	if open {
 		t.Error("the technical details are open before anyone asked")
+	}
+
+	// A second press closes what the first opened.
+	h.click(i, "[data-feature='buttons']")
+	h.in(i, "return d.querySelectorAll('.check-panel').length;", &panels)
+	if panels != 0 {
+		t.Errorf("a second press leaves %d things open", panels)
 	}
 
 	// And the report stands on the page, to copy.
@@ -230,11 +246,12 @@ func TestTheCheckSaysWhatAHostLeavesOutMeansForMmMcp(t *testing.T) {
 	// The page says it in a person's words, with a picture of a view where the
 	// thing works beside one of a view here.
 	h.untilIn(i, "d.querySelector(\"[data-feature='buttons']\").dataset.found === 'missing'")
-	if said := h.text(i, "[data-feature='buttons'] .check-said"); !strings.Contains(said, "waits in Mattermost") {
+	h.click(i, "[data-feature='buttons']")
+	if said := h.text(i, "[data-panel='buttons'] .check-said"); !strings.Contains(said, "waits in Mattermost") {
 		t.Errorf("the page says %q", said)
 	}
 	var drawn []int
-	h.in(i, "return [...d.querySelectorAll(\"[data-feature='buttons'] .check-example\")].map((each) => each.querySelectorAll('.action').length);", &drawn)
+	h.in(i, "return [...d.querySelectorAll(\"[data-panel='buttons'] .check-example\")].map((each) => each.querySelectorAll('.action').length);", &drawn)
 	if len(drawn) != 2 || drawn[0] != 3 || drawn[1] != 0 {
 		t.Errorf("the two pictures of a draft hold %v buttons, want 3 where it works and none here", drawn)
 	}
@@ -557,7 +574,8 @@ func TestAPersonTriesALinkFromThePageItself(t *testing.T) {
 	h.reported(i)
 	h.in(i, "d.querySelector('.check-more').open = true; return true;", nil)
 	h.untilIn(i, "d.querySelector('.check-more').open")
-	h.click(i, "[data-feature='links'] .check-try")
+	h.click(i, "[data-feature='links']")
+	h.click(i, "[data-panel='links'] .check-try")
 	h.untilIn(i, "d.querySelector(\"[data-check='open_link'] .check-status\").dataset.status === 'works'")
 	var opened []string
 	h.in(i, "return f.links;", &opened)
@@ -582,9 +600,12 @@ func TestWhatAHostDoesNotOfferHasNoPress(t *testing.T) {
 			t.Errorf("%s is %q", feature, found)
 		}
 	}
-	var presses int
-	h.in(i, "return d.querySelectorAll('.check-try').length;", &presses)
-	if presses != 0 {
-		t.Errorf("the page offers %d presses for what the host does not do", presses)
+	for _, feature := range []string{"links", "fullscreen"} {
+		h.click(i, "[data-feature='"+feature+"']")
+		var drawn [2]int
+		h.in(i, "return [d.querySelectorAll('.check-panel .check-example').length, d.querySelectorAll('.check-try').length];", &drawn)
+		if drawn[0] != 2 || drawn[1] != 0 {
+			t.Errorf("%s opens to %d pictures and %d presses, want 2 and none", feature, drawn[0], drawn[1])
+		}
 	}
 }

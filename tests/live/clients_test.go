@@ -393,7 +393,7 @@ func TestClientsRunTheCheckOfWhatTheyLetAViewDo(t *testing.T) {
 			shown := run.drive("view", map[string]any{"text": "This check changed nothing in Mattermost"})
 			text := fmt.Sprint(shown["text"])
 			t.Logf("%s:\n%s", client, text)
-			mustContain(t, "the check", text, "What views can do in this app", "Buttons\nWorks", "Technical details, and a report for an issue")
+			mustContain(t, "the check", text, "What views can do in this app", "Buttons\nWorks", "Agent updates\nWorks", "Technical details, and a report for an issue")
 
 			// What each was measured to do by hand before there was a check, at
 			// the versions the tests pin: a client that changes shows here. This
@@ -402,7 +402,7 @@ func TestClientsRunTheCheckOfWhatTheyLetAViewDo(t *testing.T) {
 			case "vscode":
 				mustContain(t, "the check in VS Code", text, "Everything a view does works in this app.", "Pictures\nWorks", "Full screen\nWorks")
 			case "goose":
-				mustContain(t, "the check in Goose", text, "not everything they can do", "Pictures\nNot in this app", "Where it works", "In this app")
+				mustContain(t, "the check in Goose", text, "not everything they can do", "Pictures\nNot here")
 			}
 
 			offered := run.offered()
