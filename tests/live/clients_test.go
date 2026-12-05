@@ -134,6 +134,11 @@ func startClient(t *testing.T, client, token string, options clientOptions) *cli
 // writeWrapper writes the program a client starts as mm-mcp: mm-mcp with its
 // configuration, since Goose's desktop app passes on no environment of its
 // own. It holds the token, in the test's own folder.
+//
+// A client may run more than one mm-mcp at a time: VS Code starts one for each
+// chat. On Windows each writes a log of its own, named by when it started,
+// since cmd opens the file it redirects to for itself alone, and a second
+// mm-mcp sent to the same file ends before it has answered.
 func writeWrapper(t *testing.T, home, server, token, log string, writes bool) string {
 	t.Helper()
 	settings := [][2]string{{"MM_URL", liveURL}, {"MM_TOKEN", token}, {"MM_MCP_ALLOW_WRITES", fmt.Sprint(writes)}}
@@ -144,7 +149,10 @@ func writeWrapper(t *testing.T, home, server, token, log string, writes bool) st
 		for _, setting := range settings {
 			script += fmt.Sprintf("set \"%s=%s\"\r\n", setting[0], setting[1])
 		}
-		script += fmt.Sprintf("\"%s\" serve 2>>\"%s\"\r\n", server, log)
+		// The time of day without its colons, a space before a single-digit
+		// hour made a zero, and a number cmd draws.
+		script += "set \"started=%TIME::=%\"\r\nset \"started=%started: =0%\"\r\n"
+		script += fmt.Sprintf("\"%s\" serve 2>>\"%s-%%started%%-%%RANDOM%%.log\"\r\n", server, strings.TrimSuffix(log, ".log"))
 	} else {
 		path = filepath.Join(home, "mm-mcp.sh")
 		script = "#!/bin/sh\n"
