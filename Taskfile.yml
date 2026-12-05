@@ -241,6 +241,13 @@ tasks:
       - npx --yes "playwright@${PLAYWRIGHT_VERSION}" install chromium
       - node internal/views/testhost/pictures.mjs .
 
+  docs:check-pictures:
+    desc: Picture the client check in each of its states, in light and dark, into .tmp/check-pictures, to look at or to pick from for the documentation, in Playwright's Chromium, which it installs. Needs Node
+    deps: [docs:views]
+    cmds:
+      - npx --yes "playwright@${PLAYWRIGHT_VERSION}" install chromium
+      - node internal/views/testhost/check-pictures.mjs .
+
   docs:record-views:
     desc: Record what each view draws, from a scene seeded on this checkout's instance, which it starts first, for the documentation, which plays the recordings to the real view page
     deps: [stack:up]

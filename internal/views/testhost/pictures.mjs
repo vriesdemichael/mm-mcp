@@ -12,6 +12,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
+import { THEMES } from "./themes.mjs";
 
 const root = process.argv[2];
 if (!root) {
@@ -24,34 +25,6 @@ const out = join(assets, "pictures");
 // The views the README shows, at the width a README column gives a picture.
 const VIEWS = ["proposal", "thread"];
 const WIDTH = 560;
-
-// GitHub's own colours, so a picture sits in the README as if drawn there.
-const THEMES = {
-  light: {
-    page: "#ffffff",
-    variables: {
-      "--color-background-primary": "#ffffff",
-      "--color-background-secondary": "#f6f8fa",
-      "--color-text-primary": "#1f2328",
-      "--color-text-secondary": "#59636e",
-      "--color-text-info": "#0969da",
-      "--color-border-tertiary": "#d1d9e0",
-      "--font-sans": "-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif",
-    },
-  },
-  dark: {
-    page: "#0d1117",
-    variables: {
-      "--color-background-primary": "#0d1117",
-      "--color-background-secondary": "#151b23",
-      "--color-text-primary": "#f0f6fc",
-      "--color-text-secondary": "#9198a1",
-      "--color-text-info": "#4493f8",
-      "--color-border-tertiary": "#3d444d",
-      "--font-sans": "-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif",
-    },
-  },
-};
 
 const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 

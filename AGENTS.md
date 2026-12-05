@@ -52,6 +52,7 @@ task docs:validate
 task docs:adr-index
 task docs:record-views
 task docs:view-pictures
+task docs:check-pictures
 task openapi:refresh
 task plugin:verify
 ```
