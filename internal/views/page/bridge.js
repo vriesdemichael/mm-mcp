@@ -65,7 +65,7 @@ function createBridge(appInfo) {
       if (!waiting) return;
       pending.delete(message.id);
       if (message.error) {
-        waiting.reject(new Error(message.error.message || "the host refused the request"));
+        waiting.reject(new Error(message.error.message || ""));
       } else {
         waiting.resolve(message.result);
       }

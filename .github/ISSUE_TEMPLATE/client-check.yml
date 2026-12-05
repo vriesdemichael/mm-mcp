@@ -65,8 +65,9 @@ body:
       label: What check_views reports
       description: >
         Ask the app what it can do with views, so it runs `check_views`. Press
-        what the check offers, and paste its report, which holds no credential,
-        post or person.
+        each tile that says "Press to try", then open the technical details
+        under the tiles and paste the report from there. It holds no
+        credential, post or person.
       render: json
     validations:
       required: true

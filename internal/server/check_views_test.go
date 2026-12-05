@@ -99,7 +99,7 @@ func TestCheckViewsLinksItsPageAndWorksWithoutMattermost(t *testing.T) {
 		t.Errorf("check_views answered %+v", out)
 	}
 	// Claude Code hands its model the structured answer, and not the text.
-	if !strings.HasPrefix(out.Next, "Shown to the person") || !strings.Contains(out.Next, "ask the person to paste") {
+	if !strings.HasPrefix(out.Next, "Shown to the person") || !strings.Contains(out.Next, "open the technical details under the check and paste the report") {
 		t.Errorf("check_views tells a model that reads only its structured answer %q", out.Next)
 	}
 	carried, _ := json.Marshal(result.Meta["mm-mcp/check"])

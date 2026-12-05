@@ -55,6 +55,12 @@ func fixtures() map[string]any {
 // them, each of which a test may add to or take from.
 func (h *host) mountCheck(options map[string]any) int {
 	h.t.Helper()
+	return h.mountCheckAt(checkServer, options)
+}
+
+// mountCheckAt is mountCheck for a Mattermost at another address.
+func (h *host) mountCheckAt(server string, options map[string]any) int {
+	h.t.Helper()
 	settings := map[string]any{
 		"result":    checkResult(views.Stamp()),
 		"resources": fixtures(),
@@ -63,7 +69,7 @@ func (h *host) mountCheck(options map[string]any) int {
 	for key, value := range options {
 		settings[key] = value
 	}
-	page, _ := json.Marshal(views.CheckPage(checkBase, checkServer, "v0.0.0-test"))
+	page, _ := json.Marshal(views.CheckPage(checkBase, server, "v0.0.0-test"))
 	encodedSettings, _ := json.Marshal(settings)
 	var index int
 	h.eval("mmHost.mount("+string(page)+", "+string(encodedSettings)+")", &index)
@@ -86,6 +92,7 @@ type checkReport struct {
 	Modes            []string            `json:"available_display_modes"`
 	Checks           map[string]checkRow `json:"checks"`
 	Changes          []map[string]any    `json:"display_changes"`
+	Earlier          int                 `json:"earlier_display_changes"`
 	Violations       []map[string]string `json:"policy_violations"`
 	Views            map[string]string   `json:"views"`
 	Effects          []string            `json:"effects"`
@@ -164,7 +171,7 @@ func TestTheCheckFindsWhatAFullHostDoes(t *testing.T) {
 	if !strings.Contains(strings.Join(report.ContextKeys, " "), "availableDisplayModes") || len(report.Modes) != 2 {
 		t.Errorf("the report has context keys %v and modes %v", report.ContextKeys, report.Modes)
 	}
-	if len(report.NotMeasured) != 2 {
+	if len(report.NotMeasured) != 3 || !mentioning(report.NotMeasured, "reaches it") {
 		t.Errorf("the report says it cannot measure %v", report.NotMeasured)
 	}
 
@@ -207,8 +214,14 @@ func TestTheCheckFindsWhatAFullHostDoes(t *testing.T) {
 	if pictures != 0 {
 		t.Errorf("a host that does everything is shown %d pictures of what is missing", pictures)
 	}
-	if headline := h.text(i, ".check-headline"); !strings.Contains(headline, "Nothing a view does is missing") {
+	// Nothing was found missing, and two things have only the host's word:
+	// the headline does not say more than the tiles do.
+	if headline := h.text(i, ".check-headline"); !strings.Contains(headline, "Nothing found missing so far") {
 		t.Errorf("the page opens with %q", headline)
+	}
+	// A picture of the page says which app it is of, and which mm-mcp.
+	if app, release := h.text(i, ".check-app"), h.text(i, ".check-release"); !strings.Contains(app, "mm-mcp's host") || release != "mm-mcp v0.0.0-test" {
+		t.Errorf("the page names the app as %q and mm-mcp as %q", app, release)
 	}
 
 	// What is there for a bug report is closed until asked for.
@@ -235,7 +248,7 @@ func TestTheCheckFindsWhatAFullHostDoes(t *testing.T) {
 }
 
 // As Claude Code in the Claude desktop app was measured to behave: no tool
-// calls, no reads but the page itself, and links refused.
+// calls, and no reads but the page itself.
 func TestTheCheckSaysWhatAHostLeavesOutMeansForMmMcp(t *testing.T) {
 	h := openHost(t)
 	i := h.mountCheck(map[string]any{
@@ -334,6 +347,10 @@ func TestACheckDrawnByAnOlderPageSaysToStartANewSession(t *testing.T) {
 	if !mentioning(report.Effects, "start a new session") {
 		t.Errorf("an older page means %v", report.Effects)
 	}
+	// It stops every view, so the page says it above the tiles.
+	if warning := h.text(i, ".check-headline + .check-warning"); !strings.Contains(warning, "start a new session") {
+		t.Errorf("above the tiles the page says %q", warning)
+	}
 }
 
 // What did not arrive of the result is said by name, and what cannot be told
@@ -356,6 +373,27 @@ func TestACheckSaysWhichPartOfTheResultDidNotArrive(t *testing.T) {
 	if headline := h.text(i, ".check-headline"); !strings.Contains(headline, "only plain text") {
 		t.Errorf("the page opens with %q", headline)
 	}
+	if warning := h.text(i, ".check-headline + .check-warning"); !strings.Contains(warning, "nothing to draw") {
+		t.Errorf("above the tiles the page says %q", warning)
+	}
+}
+
+// A result that never arrives leaves a view nothing to draw either, and the
+// page does not call that a client where nothing is missing.
+func TestACheckThatGetsNoResultDoesNotSayNothingIsMissing(t *testing.T) {
+	h := openHost(t)
+	i := h.mountCheck(map[string]any{"result": nil})
+	report, _ := h.reported(i)
+	h.wantStatus(report, "result", "fails")
+	if !mentioning(report.Effects, "nothing to draw") {
+		t.Errorf("no result means %v", report.Effects)
+	}
+	if headline := h.text(i, ".check-headline"); !strings.Contains(headline, "only plain text") {
+		t.Errorf("the page opens with %q", headline)
+	}
+	if warning := h.text(i, ".check-headline + .check-warning"); !strings.Contains(warning, "nothing to draw") {
+		t.Errorf("above the tiles the page says %q", warning)
+	}
 }
 
 // The report gets pasted into issues, so it holds neither the server's address
@@ -363,6 +401,7 @@ func TestACheckSaysWhichPartOfTheResultDidNotArrive(t *testing.T) {
 func TestTheReportHoldsNeitherTheServerNorThePerson(t *testing.T) {
 	h := openHost(t)
 	i := h.mountCheck(map[string]any{
+		"without":   []string{"openLinks"},
 		"resources": map[string]any{},
 		"tools":     map[string]any{"view_check": []any{map[string]any{"error": "refused " + checkServer + " and " + ownPicture}}},
 		"csp":       map[string]any{"connectDomains": []string{checkServer}},
@@ -376,13 +415,38 @@ func TestTheReportHoldsNeitherTheServerNorThePerson(t *testing.T) {
 	if !strings.Contains(told, "<server>") {
 		t.Errorf("the report does not name <server> where it stood:\n%s", told)
 	}
-	// A screenshot of the page is as easily posted as the report.
+	// A screenshot of the page is as easily posted as the report, with what a
+	// press opens too: the address a picture of a view shows is made up.
+	h.click(i, "[data-feature='links']")
+	h.click(i, ".check-more summary")
 	var shown string
 	h.in(i, "return d.getElementById('app').textContent;", &shown)
 	for _, private := range []string{checkServer, checkBase, "chat.invalid", "users/u1"} {
 		if strings.Contains(shown, private) {
 			t.Errorf("the page shows %s:\n%s", private, shown)
 		}
+	}
+	if !strings.Contains(shown, "Copy it: https://chat.example.com") {
+		t.Errorf("the picture of a link that does not open shows no made-up address:\n%s", shown)
+	}
+}
+
+// A server reached at a port is named in a host's error with and without it.
+func TestTheReportHoldsNoNameOfAServerReachedAtAPort(t *testing.T) {
+	h := openHost(t)
+	i := h.mountCheckAt("https://chat.invalid:8443", map[string]any{
+		"tools": map[string]any{"view_check": []any{map[string]any{"error": "no route to chat.invalid, asked for https://chat.invalid:8443/api"}}},
+	})
+	report, told := h.reported(i)
+	if strings.Contains(told, "chat.invalid") {
+		t.Errorf("the report holds the server's name:\n%s", told)
+	}
+	if detail := report.Checks["tool_call"].Detail; !strings.Contains(detail, "no route to <server>, asked for <server>/api") {
+		t.Errorf("the call's row says %q", detail)
+	}
+	// The name is taken out where it stands alone, and no word is cut up for it.
+	if report.Check != "mm-mcp client check" {
+		t.Errorf("the report opens with %q", report.Check)
 	}
 }
 
@@ -409,13 +473,56 @@ func TestTheCheckReportsWhatAPolicyStopsAndWhatTheHostSaidItApproved(t *testing.
 
 	// Under the strictest policy a client gives a view, the only things
 	// stopped are the check's own four tries of the network: the page draws
-	// itself, its marks and its pictures with nothing a policy can stop.
+	// itself and its marks with nothing a policy can stop.
 	if len(report.Violations) != 4 {
 		t.Errorf("the policy stopped %d things, want the four tries: %v", len(report.Violations), report.Violations)
 	}
 	for _, violation := range report.Violations {
 		if directive := violation["directive"]; directive != "connect-src" && directive != "img-src" {
 			t.Errorf("the policy stopped the page itself: %v", violation)
+		}
+	}
+}
+
+// The pictures of what is missing are drawn under that policy too. A frame
+// under it cannot be read into or pressed from outside, so a script in the
+// frame presses each tile once the check has finished, and says so to the host
+// as a size no view reports; the report the host is then sent lists everything
+// the policy stopped.
+func TestThePicturesOfWhatIsMissingAreDrawnUnderAClientsPolicy(t *testing.T) {
+	h := openHost(t)
+	i := h.mountCheck(map[string]any{
+		"isolated":  true,
+		"without":   []string{"openLinks", "serverTools", "serverResources"},
+		"resources": map[string]any{},
+		"tools":     map[string]any{},
+		"modes":     []string{"inline"},
+		"prelude": "const pressed = new Set(); const timer = setInterval(() => {" +
+			" if (!document.querySelector(\".check-headline[data-finished='true']\")) return;" +
+			" const next = [...document.querySelectorAll('.check-tile')].find((tile) => !pressed.has(tile.dataset.feature));" +
+			" if (next) { pressed.add(next.dataset.feature); next.click(); if (!document.querySelector('.check-compare')) pressed.add('nothing drawn'); return; }" +
+			" clearInterval(timer);" +
+			" window.parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/size-changed', params: { width: 4000 + pressed.size, height: 400 } }, '*');" +
+			" }, 100);",
+	})
+	h.reported(i)
+	// Four tiles, each of which opened to its two pictures.
+	h.within(time.Minute, fmt.Sprintf("mmHost.frames[%d].sizes.some((size) => size.width >= 4000)", i))
+	var signal int
+	h.eval(fmt.Sprintf("mmHost.frames[%d].sizes.find((size) => size.width >= 4000).width", i), &signal)
+	if signal != 4004 {
+		t.Fatalf("the script in the frame pressed %d things, want the four tiles, each opening to pictures", signal-4000)
+	}
+	// The host changes the view's mode, which sends the report again.
+	h.eval(fmt.Sprintf("mmHost.setDisplayMode(%d, 'fullscreen')", i), nil)
+	h.within(time.Minute, fmt.Sprintf("mmHost.frames[%d].contexts.some((context) => context.content[0].text.includes('\"display_mode\": \"fullscreen\"'))", i))
+	report, _ := h.lastReport(i)
+	if len(report.Violations) != 4 {
+		t.Errorf("with every picture drawn the policy stopped %d things, want the four tries: %v", len(report.Violations), report.Violations)
+	}
+	for _, violation := range report.Violations {
+		if directive := violation["directive"]; directive != "connect-src" && directive != "img-src" {
+			t.Errorf("the policy stopped a picture of what is missing: %v", violation)
 		}
 	}
 }
@@ -458,6 +565,103 @@ func TestAPressReportsWhatTheHostAnswersToALink(t *testing.T) {
 	}
 }
 
+// A host that says it opens links and refuses at the press is one where links
+// are not here, said as what happened and not as more than was tried, and the
+// press can be tried again.
+func TestALinkRefusedAtThePressIsNotHereAndCanBeTriedAgain(t *testing.T) {
+	h := openHost(t)
+	i := h.mountCheck(map[string]any{"refuseLinks": true})
+	h.reported(i)
+	h.click(i, "[data-feature='links']")
+	h.untilIn(i, "d.querySelector(\"[data-feature='links']\").dataset.found === 'missing'")
+	if said := h.text(i, "[data-panel='links'] .check-said"); !strings.Contains(said, "did not open your Mattermost") {
+		t.Errorf("after a refused press the page says %q", said)
+	}
+	var drawn int
+	h.in(i, "return d.querySelectorAll(\"[data-panel='links'] .check-example\").length;", &drawn)
+	if drawn != 2 {
+		t.Errorf("a refused link opens to %d pictures", drawn)
+	}
+	h.click(i, "[data-panel='links'] .check-try")
+	h.untilIn(i, "f.links.length === 2")
+	h.untilIn(i, "f.contexts.some((context) => context.content[0].text.includes('Links do not open'))")
+}
+
+// A press the host has yet to answer is not made twice: the tile takes no
+// press while it is being tried, and keeps the focus the press left on it.
+func TestATileBeingTriedTakesNoSecondPress(t *testing.T) {
+	h := openHost(t)
+	i := h.mountCheck(map[string]any{"grantDisplayModes": true, "displayModeDelay": 500})
+	h.reported(i)
+	if headline := h.text(i, ".check-headline"); !strings.Contains(headline, "so far") {
+		t.Errorf("before anything was pressed the page opens with %q", headline)
+	}
+	var state [2]string
+	h.in(i, "const tile = () => d.querySelector(\"[data-feature='fullscreen']\"); tile().focus(); tile().click(); tile().click(); tile().click();"+
+		" return [tile().dataset.found, d.activeElement === tile() ? tile().getAttribute('aria-disabled') : 'focus lost'];", &state)
+	if state[0] != "trying" || state[1] != "true" {
+		t.Errorf("while the host answers, the tile is %q and %q", state[0], state[1])
+	}
+	h.untilIn(i, "d.querySelector(\"[data-feature='fullscreen']\").dataset.found === 'works'")
+	var asked []string
+	h.in(i, "return f.asked;", &asked)
+	if len(asked) != 1 {
+		t.Errorf("three presses asked the host %v", asked)
+	}
+	h.in(i, "const tile = d.querySelector(\"[data-feature='links']\"); tile.click(); d.querySelector(\"[data-feature='links']\").click(); return null;", nil)
+	h.untilIn(i, "d.querySelector(\"[data-feature='links']\").dataset.found === 'works'")
+	var opened []string
+	h.in(i, "return f.links;", &opened)
+	if len(opened) != 1 {
+		t.Errorf("two presses opened %v", opened)
+	}
+	// Only now, with each thing tried and found to work, is nothing missing.
+	if headline := h.text(i, ".check-headline"); !strings.Contains(headline, "Nothing a view does is missing") {
+		t.Errorf("with everything tried the page opens with %q", headline)
+	}
+}
+
+// While a thing is still being tried, its tile says so with a mark and a word.
+func TestATileSaysItIsStillChecking(t *testing.T) {
+	h := openHost(t)
+	i := h.mountCheck(map[string]any{"tools": map[string]any{"view_check": []any{map[string]any{"hold": true}}}})
+	h.untilIn(i, "d.querySelector(\"[data-feature='pictures']\") && d.querySelector(\"[data-feature='pictures']\").dataset.found === 'works'")
+	var tile struct {
+		Found    string `json:"found"`
+		Word     string `json:"word"`
+		Marks    int    `json:"marks"`
+		Headline string `json:"headline"`
+	}
+	h.in(i, "const tile = d.querySelector(\"[data-feature='buttons']\");"+
+		" return {found: tile.dataset.found, word: tile.querySelector('.check-found').textContent, marks: tile.querySelectorAll('.check-mark svg').length,"+
+		" headline: d.querySelector('.check-headline').dataset.finished};", &tile)
+	if tile.Found != "trying" || tile.Word != "Checking" || tile.Marks != 1 || tile.Headline != "false" {
+		t.Errorf("while a call is unanswered the buttons tile is %+v", tile)
+	}
+}
+
+// A view goes by what a host says it does (ADR-038), so a host that passes a
+// call and a read on without saying so is one where a view draws the
+// fallbacks, and the tiles say what a view does there, not what a try found.
+func TestTheTilesGoByWhatAHostSaysAsTheViewsDo(t *testing.T) {
+	h := openHost(t)
+	i := h.mountCheck(map[string]any{"without": []string{"serverTools", "serverResources"}})
+	report, _ := h.reported(i)
+	h.wantStatus(report, "tool_call", "works")
+	h.wantStatus(report, "read_image", "works")
+	for _, feature := range []string{"buttons", "pictures"} {
+		if found := h.found(i, feature); found != "missing" || report.Views[feature] != "missing" {
+			t.Errorf("%s is %q on the page and %q in the report, where the host does not say it does it", feature, found, report.Views[feature])
+		}
+	}
+	if !mentioning(report.Effects, "does not say it does") || !mentioning(report.Effects, "cannot post, edit, discard") {
+		t.Errorf("the effects are %v", report.Effects)
+	}
+	if headline := h.text(i, ".check-headline"); !strings.Contains(headline, "not everything") {
+		t.Errorf("the page opens with %q", headline)
+	}
+}
+
 func TestThePersonSaysWhetherAPlainLinkOrAWindowOpened(t *testing.T) {
 	h := openHost(t)
 	i := h.mountCheck(nil)
@@ -487,8 +691,8 @@ func TestAPressReportsWhatTheHostAnswersToAMode(t *testing.T) {
 	report, _ := h.lastReport(i)
 	h.wantStatus(report, "display_fullscreen", "fails")
 	// A host that offered fullscreen and then refused it has none, on the tile too.
-	if report.Views["fullscreen"] != "missing" {
-		t.Errorf("after a refused press the report says fullscreen is %q", report.Views["fullscreen"])
+	if report.Views["fullscreen"] != "missing" || !mentioning(report.Effects, "no fullscreen") {
+		t.Errorf("after a refused press the report says fullscreen is %q, with effects %v", report.Views["fullscreen"], report.Effects)
 	}
 	if detail := report.Checks["display_fullscreen"].Detail; !strings.Contains(detail, "From inline, asked for fullscreen, answered inline; now inline") {
 		t.Errorf("the row says %q", detail)
@@ -505,6 +709,15 @@ func TestAPressReportsWhatTheHostAnswersToAMode(t *testing.T) {
 	report, _ = h.lastReport(i)
 	if len(report.Changes) == 0 {
 		t.Error("the host's own button left no mark in the report")
+	}
+	// The server keeps a report of 16 KiB, so the report keeps the latest of
+	// what the host changed and counts the rest.
+	h.eval(fmt.Sprintf("(() => { for (let n = 0; n < 60; n++) mmHost.setDisplayMode(%d, n %% 2 ? 'fullscreen' : 'inline'); return true; })()", i), nil)
+	h.untilIn(i, "f.contexts[f.contexts.length - 1].content[0].text.includes('\"earlier_display_changes\": 4')")
+	var kept checkReport
+	kept, told := h.lastReport(i)
+	if len(kept.Changes) != 20 || kept.Earlier < 40 || len(told) > 16*1024 {
+		t.Errorf("after many changes the report keeps %d, counts %d earlier, and is %d bytes", len(kept.Changes), kept.Earlier, len(told))
 	}
 	if detail := report.Checks["display_inline"].Detail; !strings.Contains(detail, "From fullscreen, asked for inline, answered inline; now fullscreen") {
 		t.Errorf("the row says %q", detail)
@@ -533,6 +746,16 @@ func TestTheReportCanBeCopiedOrSelected(t *testing.T) {
 	h.in(i, "const area = d.querySelector('.check-report'); return area.selectionEnd - area.selectionStart;", &selected)
 	if selected == 0 {
 		t.Error("the report is not selected to copy by hand")
+	}
+	// The page redraws as the host's theme changes, and what a person had
+	// their place on among the details keeps it.
+	h.in(i, "d.querySelector('.check-more summary').focus(); return null;", nil)
+	h.eval(fmt.Sprintf("mmHost.setTheme(%d, 'dark')", i), nil)
+	h.untilIn(i, "d.documentElement.dataset.theme === 'dark'")
+	var kept bool
+	h.in(i, "return d.activeElement === d.querySelector('.check-more summary');", &kept)
+	if !kept {
+		t.Error("a redraw took the focus off the line that opens the details")
 	}
 }
 
@@ -647,8 +870,8 @@ func TestAPersonTriesALinkFromThePageItself(t *testing.T) {
 	}
 }
 
-// A host that lists no fullscreen, or refuses a link, is one where the thing is
-// missing, and the page offers no press for it.
+// A host that lists no fullscreen, and does not say it opens links, is one
+// where the thing is missing, and its tile offers no press for it.
 func TestWhatAHostDoesNotOfferHasNoPress(t *testing.T) {
 	h := openHost(t)
 	i := h.mountCheck(map[string]any{"modes": []string{"inline"}, "without": []string{"openLinks"}})
@@ -664,6 +887,10 @@ func TestWhatAHostDoesNotOfferHasNoPress(t *testing.T) {
 		h.in(i, "return [d.querySelectorAll('.check-panel .check-example').length, d.querySelectorAll('.check-try').length];", &drawn)
 		if drawn[0] != 2 || drawn[1] != 0 {
 			t.Errorf("%s opens to %d pictures and %d presses, want 2 and none", feature, drawn[0], drawn[1])
+		}
+		// What was never asked for is not said to have been refused.
+		if said := h.text(i, ".check-panel .check-said"); strings.Contains(said, "did not") {
+			t.Errorf("%s was never asked for, and the page says %q", feature, said)
 		}
 	}
 }
@@ -687,11 +914,15 @@ func TestAPressOnATileNotTriedYetTriesIt(t *testing.T) {
 	h.untilIn(refused, "d.querySelector(\"[data-feature='fullscreen']\").dataset.found === 'missing'")
 	// Where it was given, the view is in it, and offers the way back.
 	h.untilIn(granted, "d.documentElement.dataset.display === 'fullscreen' && d.querySelector(\"[data-panel='fullscreen'] .check-try\")")
-	// Where it was refused, the tile opens to the two pictures and no press.
+	// Where it was refused, the tile opens to the two pictures, says what
+	// happened, and offers to try again.
 	var drawn [2]int
-	h.in(refused, "return [d.querySelectorAll(\"[data-panel='fullscreen'] .check-example\").length, d.querySelectorAll('.check-try').length];", &drawn)
-	if drawn[0] != 2 || drawn[1] != 0 {
-		t.Errorf("a refused full screen opens to %d pictures and %d presses, want 2 and none", drawn[0], drawn[1])
+	h.in(refused, "return [d.querySelectorAll(\"[data-panel='fullscreen'] .check-example\").length, d.querySelectorAll(\"[data-panel='fullscreen'] .check-try\").length];", &drawn)
+	if drawn[0] != 2 || drawn[1] != 1 {
+		t.Errorf("a refused full screen opens to %d pictures and %d presses, want 2 and one to try again", drawn[0], drawn[1])
+	}
+	if said := h.text(refused, "[data-panel='fullscreen'] .check-said"); !strings.Contains(said, "did not give the view the full screen") {
+		t.Errorf("after a refused press the page says %q", said)
 	}
 }
 

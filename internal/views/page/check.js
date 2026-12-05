@@ -13,6 +13,12 @@ const RESULT_TIMEOUT_MS = 15000;
 const CHECK_TIMEOUT_MS = 10000;
 const SETTLE_MS = 1500;
 const DETAIL_MOST = 300;
+// The server keeps a report of at most 16 KiB, so the report holds the latest
+// of what the host changed, and counts the rest.
+const CHANGES_MOST = 20;
+// A made-up address for the pictures of a view, which hold nothing of the
+// person's.
+const SAMPLE_ADDRESS = "https://chat.example.com/runbook";
 
 // CHECK_META is where a result carries what the check looks for in _meta, as
 // the server names it.
@@ -29,6 +35,8 @@ const bridge = createBridge({ name: "mm-mcp check", version: "1" });
 
 const state = {
   capabilities: {},
+  // Whether the host said at all what it can do.
+  declared: false,
   context: {},
   hostInfo: null,
   protocol: "",
@@ -37,6 +45,7 @@ const state = {
   arrived: null,
   rows: new Map(),
   changes: [],
+  earlierChanges: 0,
   violations: [],
   standalone: false,
   measuring: false,
@@ -118,7 +127,12 @@ function scrub(text) {
   replace(otherScheme(), "<server>");
   replace(RESOURCE_BASE, "<server>");
   try {
-    replace(new URL(SERVER).host, "<server>");
+    const address = new URL(SERVER);
+    replace(address.host, "<server>");
+    // The name without its port too, where it stands as a name of its own and
+    // not inside another word.
+    const name = address.hostname.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (name) text = text.replace(new RegExp("(?<![\\w-])" + name + "(?![\\w-])", "g"), "<server>");
   } catch {
     // An address that does not parse is reported as it stands, scrubbed above.
   }
@@ -126,8 +140,8 @@ function scrub(text) {
 }
 
 function messageOf(error) {
-  const text = error && error.message ? String(error.message) : String(error);
-  return error && error.unanswered ? t("check.no_answer") : text;
+  if (error && error.unanswered) return t("check.no_answer");
+  return error && error.message ? String(error.message) : t("check.refused");
 }
 
 function setRow(id, status, detail) {
@@ -169,6 +183,10 @@ bridge.on("ui/notifications/host-context-changed", (context) => {
   applyHostContext(context);
   if (context && (context.displayMode || context.containerDimensions)) {
     state.changes.push({ display_mode: context.displayMode || state.context.displayMode || "", container_dimensions: context.containerDimensions || null });
+    if (state.changes.length > CHANGES_MOST) {
+      state.changes.shift();
+      state.earlierChanges += 1;
+    }
     render();
     share();
   }
@@ -432,14 +450,17 @@ function askWhether(id, detail) {
   setRow(id, "asking", detail);
 }
 
+// A window opened with noopener answers nothing either way, so what it gives
+// back says nothing.
 function pressWindowOpen() {
-  let opened = null;
   try {
-    opened = window.open(SERVER, "_blank", "noopener");
-  } catch {
-    opened = null;
+    window.open(SERVER, "_blank", "noopener");
+  } catch (error) {
+    setRow("window_open", "fails", messageOf(error));
+    share();
+    return;
   }
-  askWhether("window_open", opened ? "" : t("check.window_null"));
+  askWhether("window_open", "");
 }
 
 async function pressClipboard() {
@@ -471,18 +492,27 @@ async function pressDisplay(id, mode) {
 
 // What the report says, and where it goes.
 
+// effects is what the findings mean for the views, in the report: the
+// warnings, then what each tile found missing, as the person saw it.
 function effects() {
-  const out = [];
-  if (statusOf("page_age") === "fails") out.push(t("check.effect_page"));
-  if (state.arrived && !state.arrived.structuredContent) out.push(t("check.effect_data"));
-  if (statusOf("tool_call") === "fails") out.push(t("check.effect_tools"));
-  if (statusOf("read_image") === "fails") {
-    out.push(state.data && state.data.carries_pictures ? t("check.effect_pictures_carried") : t("check.effect_pictures"));
-  }
-  if (!state.capabilities.openLinks || statusOf("open_link") === "fails") out.push(t("check.effect_links"));
+  const out = warnings();
+  const found = tilesFound();
+  if (found.buttons === "missing") out.push(t("check.effect_tools"));
+  if (found.pictures === "missing") out.push(t("check.effect_pictures"));
+  if (found.pictures === "partly") out.push(t("check.effect_pictures_carried"));
+  if (found.links === "missing") out.push(t("check.effect_links"));
   if (statusOf("model_context") === "fails") out.push(t("check.effect_model"));
-  const modes = state.context.availableDisplayModes;
-  if (Array.isArray(modes) && !modes.includes("fullscreen")) out.push(t("check.effect_fullscreen"));
+  if (found.fullscreen === "missing") out.push(t("check.effect_fullscreen"));
+  if (unsaid().length > 0) out.push(t("check.effect_unsaid"));
+  return out;
+}
+
+// unsaid is what the host passed on without saying it does. A view goes by
+// what a host says, so it does not use it (ADR-038).
+function unsaid() {
+  const out = [];
+  if (!says("serverTools") && statusOf("tool_call") === "works") out.push("serverTools");
+  if (!says("serverResources") && statusOf("read_image") === "works") out.push("serverResources");
   return out;
 }
 
@@ -501,11 +531,12 @@ function reportText() {
     views: tilesFound(),
     checks,
     display_changes: state.changes,
+    earlier_display_changes: state.earlierChanges,
     // Everything the frame's policy stopped, the check's own tries among them:
     // anything else here is the page itself stopped from drawing.
     policy_violations: state.violations,
     effects: effects(),
-    not_measured: ["whether the model sees _meta or structuredContent", "where the client stores a result on disk"],
+    not_measured: [t("check.unmeasured_result"), t("check.unmeasured_word"), t("check.unmeasured_kept")],
   };
   return scrub(JSON.stringify(report, null, 1));
 }
@@ -563,19 +594,33 @@ async function selectReport(area) {
   again.select();
 }
 
-// What a person notices in a view, each from what the rows found: "trying"
-// until its row is in, then "works", "partly" or "missing". What a host only
-// says it does is "offered" until a press has tried it, since what a client
-// declares does not say whether it works (ADR-039).
+// What a person notices in a view, each as a view finds it here: "trying"
+// until it is known, then "works", "partly" or "missing". A view takes a host
+// at its word where it says no (ADR-038), so what a host does not say it does
+// is "missing" whatever a try of it found. What a host only says it does is
+// "offered" until a press has tried it, since what a client declares does not
+// say whether it works (ADR-039).
 
-function settled(id) {
+// says is whether the host said it does a thing.
+function says(capability) {
+  return Boolean(state.capabilities[capability]);
+}
+
+// tried is what a thing the check tries on its own is found to be.
+function tried(said, id) {
+  if (!state.rows.has("host")) return "trying";
+  if (!said) return "missing";
   const status = statusOf(id);
   if (status === "") return "trying";
   return status === "fails" ? "missing" : "works";
 }
 
+function buttonsFound() {
+  return tried(says("serverTools"), "tool_call");
+}
+
 function picturesFound() {
-  const found = settled("read_image");
+  const found = tried(says("serverResources"), "read_image");
   return found === "missing" && carried() ? "partly" : found;
 }
 
@@ -583,17 +628,33 @@ function picturesFound() {
 // the host does not offer it or the press failed, and working once one worked.
 function pressed(offered, id) {
   if (!state.rows.has("host")) return "trying";
-  if (!offered || statusOf(id) === "fails") return "missing";
+  if (!offered) return "missing";
+  // A press the host has yet to answer.
+  if (state.rows.has(id) && statusOf(id) === "") return "trying";
+  if (statusOf(id) === "fails") return "missing";
   return statusOf(id) === "works" ? "works" : "offered";
 }
 
+// A view tries a link where the host said nothing at all of what it does.
+function linksOffered() {
+  return !state.declared || says("openLinks");
+}
+
 function linksFound() {
-  return pressed(Boolean(state.capabilities.openLinks), "open_link");
+  return pressed(linksOffered(), "open_link");
+}
+
+// A view asks for the full screen only where the host lists it.
+function fullscreenOffered() {
+  const modes = state.context.availableDisplayModes;
+  return Array.isArray(modes) && modes.includes("fullscreen");
 }
 
 function fullscreenFound() {
-  const modes = state.context.availableDisplayModes;
-  return pressed(!Array.isArray(modes) || modes.includes("fullscreen"), "display_fullscreen");
+  // The height is measured in the mode the view opened in, so the press waits
+  // for it.
+  if (fullscreenOffered() && !state.rows.has("size")) return "trying";
+  return pressed(fullscreenOffered(), "display_fullscreen");
 }
 
 function carried() {
@@ -607,7 +668,7 @@ const FEATURES = [
   {
     id: "buttons",
     name: () => t("check.buttons"),
-    found: () => settled("tool_call"),
+    found: buttonsFound,
     said: (found) => found === "missing" ? t("check.buttons_missing") : t("check.buttons_works"),
     sample: draftSample,
   },
@@ -625,9 +686,11 @@ const FEATURES = [
     id: "links",
     name: () => t("check.links"),
     found: linksFound,
+    offered: linksOffered,
+    row: "open_link",
     said: (found) => {
-      if (found === "missing") return t("check.links_missing");
-      return found === "offered" ? t("check.links_offered") : t("check.links_works");
+      if (found === "missing") return linksOffered() ? t("check.links_refused") : t("check.links_missing");
+      return found === "works" ? t("check.links_works") : t("check.links_offered");
     },
     sample: linkSample,
     attempt: () => pressLink("open_link", SERVER),
@@ -637,9 +700,11 @@ const FEATURES = [
     id: "fullscreen",
     name: () => t("check.fullscreen"),
     found: fullscreenFound,
+    offered: fullscreenOffered,
+    row: "display_fullscreen",
     said: (found) => {
-      if (found === "missing") return t("check.fullscreen_missing");
-      return found === "offered" ? t("check.fullscreen_offered") : t("check.fullscreen_works");
+      if (found === "missing") return fullscreenOffered() ? t("check.fullscreen_refused") : t("check.fullscreen_missing");
+      return found === "works" ? t("check.fullscreen_works") : t("check.fullscreen_offered");
     },
     sample: screenSample,
     attempt: () => pressDisplay("display_fullscreen", "fullscreen"),
@@ -708,7 +773,7 @@ function postSample(works) {
 function linkSample(works) {
   return [
     el("div", {}, t("check.sample_link_before"), " ", el("span", { class: "link check-sample-link" }, t("check.sample_link")), works ? [" ", icon("open")] : null),
-    works ? null : el("p", { class: "notice" }, t("link.copy", { url: SERVER })),
+    works ? null : el("p", { class: "notice" }, t("link.copy", { url: SAMPLE_ADDRESS })),
   ];
 }
 
@@ -736,13 +801,15 @@ function foundWord(found) {
 function markOf(found) {
   if (found === "works") return icon("check");
   if (lacking(found)) return icon("alert-circle");
-  return found === "offered" ? icon("open") : null;
+  return found === "offered" ? icon("open") : icon("dots");
 }
 
 // tileOf is a thing a person notices, small: what it is and whether it works
 // here. A press opens what there is to say of it under the tiles, and another
 // closes it, so the view stays small until asked. A press on a thing not tried
 // yet tries it, so its tile says what was found and not what the host said.
+// While a thing is being tried its tile takes no press, and keeps the focus a
+// press on it left there.
 function tileOf(feature) {
   const found = feature.found();
   const mark = markOf(found);
@@ -753,8 +820,9 @@ function tileOf(feature) {
     dataset: { feature: feature.id, found },
     "aria-expanded": picked ? "true" : "false",
     "aria-controls": "check-panel",
-    disabled: found === "trying",
+    "aria-disabled": found === "trying" ? "true" : null,
     onclick: () => {
+      if (found === "trying") return;
       if (found === "offered" && feature.attempt) {
         state.picked = feature.id;
         render();
@@ -772,31 +840,41 @@ function tileOf(feature) {
 
 // panelOf is what there is to say of the thing the person opened: what it
 // means, a picture of a view with it beside one without where it is missing,
-// and a press to try it where it works.
+// and a press to try it again once a press has tried it, whatever it found.
 function panelOf(feature) {
   const found = feature.found();
-  if (found === "trying") return null;
+  // Only a press the host has yet to answer has something to say while trying.
+  if (found === "trying" && !state.rows.has(feature.row)) return null;
+  const again = feature.again && (found === "works" || (found === "missing" && feature.offered()));
   return el("section", { class: "check-panel", id: "check-panel", "aria-label": feature.name(), dataset: { panel: feature.id, found } },
     el("p", { class: "check-said" }, feature.said(found)),
     lacking(found) && feature.sample ? el("div", { class: "check-compare", "aria-hidden": "true" },
       example(t("check.example_works"), feature.sample(true), false),
       example(t("check.example_here"), feature.sample(false), true)) : null,
-    found === "works" && feature.again ? el("div", { class: "check-attempt" }, feature.again()) : null);
+    again ? el("div", { class: "check-attempt" }, feature.again()) : null);
+}
+
+// noData is whether the result came without what a view draws, or not at all.
+function noData() {
+  return state.rows.has("result") && !(state.arrived && state.arrived.structuredContent);
 }
 
 // What stands in the way of every view, said before the rest.
 function warnings() {
   const out = [];
   if (statusOf("page_age") === "fails") out.push(t("check.effect_page"));
-  if (state.arrived && !state.arrived.structuredContent) out.push(t("check.effect_data"));
+  if (noData()) out.push(t("check.effect_data"));
   return out;
 }
 
+// The headline says nothing is missing only once nothing waits for a press:
+// what a host only says it does has not been found to work (ADR-040).
 function headline() {
   if (!state.finished) return t("check.headline_trying");
-  if (state.arrived && !state.arrived.structuredContent) return t("check.headline_none");
-  const whole = warnings().length === 0 && !FEATURES.some((feature) => lacking(feature.found()));
-  return whole ? t("check.headline_all") : t("check.headline_some");
+  if (noData()) return t("check.headline_none");
+  const found = FEATURES.map((feature) => feature.found());
+  if (warnings().length > 0 || found.some(lacking)) return t("check.headline_some");
+  return found.every((each) => each === "works") ? t("check.headline_all") : t("check.headline_untried");
 }
 
 // tilesFound is what the tiles say, for the report: what the person saw.
@@ -861,7 +939,7 @@ function details() {
     DECLARED_ONLY.map((item) => rowOf(item)),
     el("h3", { class: "check-group" }, t("check.report")),
     area,
-    el("button", { type: "button", class: "check-press", onclick: () => selectReport(area) }, t("check.copy")),
+    el("button", { type: "button", class: "check-press check-copy", onclick: () => selectReport(area) }, t("check.copy")),
     state.copied ? el("span", { class: "muted", role: "status" }, " ", state.copied) : null);
 }
 
@@ -889,12 +967,18 @@ function render() {
   const row = active ? active.closest("[data-check]") : null;
   const tile = active ? active.closest("[data-feature]") : null;
   const panel = active ? active.closest("[data-panel]") : null;
+  // What is there for a bug report is drawn once and keeps its place by what it is.
+  const kept = active ? [".check-more summary", ".check-report", ".check-copy"].find((selector) => active.matches(selector)) : "";
+  const selection = kept === ".check-report" ? [active.selectionStart, active.selectionEnd] : null;
   app.replaceChildren(...content());
   let again = null;
   if (row) again = app.querySelector("[data-check=\"" + row.dataset.check + "\"] .check-press");
   else if (tile) again = app.querySelector("[data-feature=\"" + tile.dataset.feature + "\"]");
-  else if (panel) again = app.querySelector("[data-panel=\"" + panel.dataset.panel + "\"] .check-try");
+  // While a press is being answered its button is gone, and its tile holds the place.
+  else if (panel) again = app.querySelector("[data-panel=\"" + panel.dataset.panel + "\"] .check-try") || app.querySelector("[data-feature=\"" + panel.dataset.panel + "\"]");
+  else if (kept) again = app.querySelector(kept);
   if (again) again.focus({ preventScroll: true });
+  if (again && selection) again.setSelectionRange(selection[0], selection[1]);
 }
 
 // The host sizes an inline view to what it reports.
@@ -923,7 +1007,8 @@ async function start() {
   watchSize();
   try {
     const answer = await bridge.connect(CONNECT_TIMEOUT_MS);
-    state.capabilities = answer.hostCapabilities && typeof answer.hostCapabilities === "object" ? answer.hostCapabilities : {};
+    state.declared = Boolean(answer.hostCapabilities && typeof answer.hostCapabilities === "object");
+    state.capabilities = state.declared ? answer.hostCapabilities : {};
     state.hostInfo = answer.hostInfo || null;
     state.protocol = typeof answer.protocolVersion === "string" ? answer.protocolVersion : "";
     applyHostContext(answer.hostContext);

@@ -400,7 +400,7 @@ func TestClientsRunTheCheckOfWhatTheyLetAViewDo(t *testing.T) {
 			// reads what a person sees; the rows stay closed until opened.
 			switch client {
 			case "vscode":
-				mustContain(t, "the check in VS Code", text, "Nothing a view does is missing in this app.", "Pictures\nWorks", "Full screen\nPress to try")
+				mustContain(t, "the check in VS Code", text, "Nothing found missing so far.", "Pictures\nWorks", "Full screen\nPress to try")
 			case "goose":
 				mustContain(t, "the check in Goose", text, "not everything they can do", "Pictures\nNot here")
 			}
