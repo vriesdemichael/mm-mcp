@@ -154,7 +154,8 @@ to support it, and how much of it. An app that shows views still decides, one
 thing at a time, whether it passes a press in a view on to mm-mcp, hands the
 view its pictures, opens its links, and gives it the full screen. Of the three
 apps mm-mcp is tested in, VS Code does all four at 1.149, Goose hands a view no
-pictures, and Claude Code passes no press on
+pictures and does not give it the full screen, and Claude Code passes no press
+on
 ([which apps show views](#which-apps-show-views)). What an app does changes
 with its releases, and an app can say it does a thing and still refuse when a
 view asks.
@@ -248,8 +249,10 @@ Two things stop every view, and the check says them in a line above the tiles.
 
 - **Your app is showing an older copy of the view.** An app may keep the page
   of a view it read from mm-mcp, and go on showing it after mm-mcp is updated.
-  Start a new conversation. If the line is still there,
-  reconnect mm-mcp in your app, or restart the app.
+  Start a new conversation: Claude Code, as of 2.1.309, keeps the page for a
+  session, so a new one gets the current page. If the line is still there,
+  reconnect mm-mcp in your app, or restart the app. VS Code at 1.149 read the
+  page again as soon as mm-mcp restarted, in the conversation that was open.
 - **Your app hands a view nothing to draw.** A view draws what a tool
   answered. An app that shows the view and does not pass that answer on leaves
   it with plain text, or with nothing, and your agent answers in words.
@@ -308,7 +311,7 @@ the place where it waits. Send it, change it or clear it there.
 | VS Code | Yes, with `chat.mcp.apps.enabled` on | At 1.149 it does all the check tries: buttons, pictures, links and full screen. VS Code asks you before your agent drafts a post, as it does before each thing your agent does, reading included. Your own press in a view is not asked about again. |
 | Claude Code, in the Claude desktop app | Yes, without buttons | Threads and what you missed show, and on an `https` server a link opens after a confirmation. An image you open fills a pane of its own, and the button beside a view opens the whole view there. As of Claude Code 2.1.309 it passes nothing from a view on to mm-mcp, so a thread brings its pictures along, up to 1 MiB, and only an image's preview opens large. In the other views people show as initials, and a draft waits in Mattermost for you to send, with no Post, Edit or Discard. In a terminal, Claude Code shows text. |
 | Codex | Not checked | Nobody has tried it yet. In an app that shows no views, everything still works in words. |
-| Goose, the desktop app | Yes | Goose hands a view no pictures, so people show as initials. In its "approve" and "smart approve" modes, Goose blocks every button in a view. The view then says so and offers to open Mattermost instead. |
+| Goose, the desktop app | Yes | Goose hands a view no pictures, so people show as initials. At 1.61 it says it gives a view the full screen and does not, so an image you open stays inside the view. In its "approve" and "smart approve" modes, Goose blocks every button in a view. The view then says so and offers to open Mattermost instead. |
 | Claude desktop, Claude on the web | Not confirmed | These apps cannot be tested by machine. A check by hand is recorded on [mm-mcp#37](https://github.com/vriesdemichael/mm-mcp/issues/37). |
 | An app without views | No | Your agent answers in words, and drafts wait in Mattermost. |
 
