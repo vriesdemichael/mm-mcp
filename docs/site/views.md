@@ -251,8 +251,9 @@ Two things stop every view, and the check says them in a line above the tiles.
   of a view it read from mm-mcp, and go on showing it after mm-mcp is updated.
   Start a new conversation: Claude Code, as of 2.1.309, keeps the page for a
   session, so a new one gets the current page. If the line is still there,
-  reconnect mm-mcp in your app, or restart the app. VS Code at 1.149 read the
-  page again as soon as mm-mcp restarted, in the conversation that was open.
+  reconnect mm-mcp in your app, or restart the app. VS Code at 1.149 showed no
+  older copy however mm-mcp was updated under it: it starts mm-mcp anew for
+  each chat, and reads the page again when mm-mcp restarts in an open one.
 - **Your app hands a view nothing to draw.** A view draws what a tool
   answered. An app that shows the view and does not pass that answer on leaves
   it with plain text, or with nothing, and your agent answers in words.
