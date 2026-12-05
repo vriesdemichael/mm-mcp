@@ -400,7 +400,12 @@ func TestClientsRunTheCheckOfWhatTheyLetAViewDo(t *testing.T) {
 			// reads what a person sees; the rows stay closed until opened.
 			switch client {
 			case "vscode":
-				mustContain(t, "the check in VS Code", text, "Nothing found missing so far.", "Pictures\nWorks", "Full screen\nPress to try")
+				mustContain(t, "the check in VS Code", text, "Nothing found missing so far.", "Pictures\nWorks", "Links\nPress to try", "Full screen\nPress to try")
+				// VS Code gives the full screen when the view asks for it. Links
+				// is not pressed here, since that opens the machine's browser:
+				// pressed by hand at 1.149, VS Code took the link.
+				full := run.drive("press", map[string]any{"text": "What views can do in this app", "button": "^Full screen", "until": "Full screen\nWorks"})
+				mustContain(t, "the check in VS Code, given the full screen", fmt.Sprint(full["text"]), "An image you open in a view fills the screen.", "Back to the chat")
 			case "goose":
 				mustContain(t, "the check in Goose", text, "not everything they can do", "Pictures\nNot here")
 			}
