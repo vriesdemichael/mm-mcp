@@ -19,7 +19,7 @@ import (
 // check_views measures what a client lets a view do. diagnose cannot: it runs
 // in the server, and the host's answer to a page goes to the page. So the check
 // is a page of its own, shown as a view, which tries each thing and reports it
-// (ADR-022).
+// (ADR-039). What the view says of it to the person is ADR-040's.
 //
 // A client may pass a view's calls on or not, so the report leaves by every
 // route there is: on the page, to paste; through ui/update-model-context, for a

@@ -12,7 +12,7 @@ import (
 	"github.com/vriesdemichael/mm-mcp/internal/views"
 )
 
-// The client check (ADR-022): what a server offers of it, and what reaches a
+// The client check (ADR-039): what a server offers of it, and what reaches a
 // server of a view's reads and calls. Nothing here reaches Mattermost: the unit
 // tests block the network, so the person cannot be read.
 

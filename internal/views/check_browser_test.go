@@ -13,7 +13,7 @@ import (
 	"github.com/vriesdemichael/mm-mcp/internal/views"
 )
 
-// The client check in a browser (ADR-022): a page that tries what a host lets
+// The client check in a browser (ADR-039, ADR-040): a page that tries what a host lets
 // a view do, and says what it found. The host is the official app-bridge, each
 // time leaving out or refusing what a real client was measured to.
 
@@ -86,6 +86,7 @@ type checkReport struct {
 	Modes            []string            `json:"available_display_modes"`
 	Checks           map[string]checkRow `json:"checks"`
 	Changes          []map[string]any    `json:"display_changes"`
+	Views            map[string]string   `json:"views"`
 	Effects          []string            `json:"effects"`
 	NotMeasured      []string            `json:"not_measured"`
 }
@@ -185,17 +186,27 @@ func TestTheCheckFindsWhatAFullHostDoes(t *testing.T) {
 	if said := h.text(i, "[data-panel='buttons'] .check-said"); !strings.Contains(said, "post, edit or discard") {
 		t.Errorf("a press on Buttons says %q", said)
 	}
-	for _, feature := range []string{"buttons", "pictures", "links", "fullscreen", "agent"} {
-		if found := h.found(i, feature); found != "works" {
-			t.Errorf("%s is %q on the page", feature, found)
+	// What the host only says it does is offered until a press has tried it.
+	for feature, want := range map[string]string{"buttons": "works", "pictures": "works", "links": "offered", "fullscreen": "offered"} {
+		if found := h.found(i, feature); found != want {
+			t.Errorf("%s is %q on the page, want %q", feature, found, want)
 		}
+		// The report says what the person saw.
+		if report.Views[feature] != want {
+			t.Errorf("the report says %s is %q, want %q", feature, report.Views[feature], want)
+		}
+	}
+	var tiles int
+	h.in(i, "return d.querySelectorAll('.check-tile').length;", &tiles)
+	if tiles != len(report.Views) {
+		t.Errorf("the page draws %d tiles and the report names %d", tiles, len(report.Views))
 	}
 	var pictures int
 	h.in(i, "return d.querySelectorAll('.check-example').length;", &pictures)
 	if pictures != 0 {
 		t.Errorf("a host that does everything is shown %d pictures of what is missing", pictures)
 	}
-	if headline := h.text(i, ".check-headline"); !strings.Contains(headline, "Everything") {
+	if headline := h.text(i, ".check-headline"); !strings.Contains(headline, "Nothing a view does is missing") {
 		t.Errorf("the page opens with %q", headline)
 	}
 
@@ -285,6 +296,13 @@ func TestACheckWherePicturesAreCarriedSaysSo(t *testing.T) {
 	if !mentioning(report.Effects, "brings its own with it") || mentioning(report.Effects, "here: people show as initials") {
 		t.Errorf("where pictures are carried, the effects are %v", report.Effects)
 	}
+	if found := h.found(i, "pictures"); found != "partly" {
+		t.Errorf("where pictures are carried, the page says pictures are %q", found)
+	}
+	h.click(i, "[data-feature='pictures']")
+	if said := h.text(i, "[data-panel='pictures'] .check-said"); !strings.Contains(said, "brings its own along") {
+		t.Errorf("the page says %q", said)
+	}
 }
 
 // A read that answers with something else, as Goose's binary resources do, is
@@ -333,6 +351,9 @@ func TestACheckSaysWhichPartOfTheResultDidNotArrive(t *testing.T) {
 	h.wantStatus(report, "read_template", "skipped")
 	if !mentioning(report.Effects, "nothing to draw") {
 		t.Errorf("no structured output means %v", report.Effects)
+	}
+	if headline := h.text(i, ".check-headline"); !strings.Contains(headline, "only plain text") {
+		t.Errorf("the page opens with %q", headline)
 	}
 }
 
@@ -452,6 +473,10 @@ func TestAPressReportsWhatTheHostAnswersToAMode(t *testing.T) {
 	h.untilIn(i, "f.contexts.some((context) => context.content[0].text.includes('asked for fullscreen'))")
 	report, _ := h.lastReport(i)
 	h.wantStatus(report, "display_fullscreen", "fails")
+	// A host that offered fullscreen and then refused it has none, on the tile too.
+	if report.Views["fullscreen"] != "missing" {
+		t.Errorf("after a refused press the report says fullscreen is %q", report.Views["fullscreen"])
+	}
 	if detail := report.Checks["display_fullscreen"].Detail; !strings.Contains(detail, "From inline, asked for fullscreen, answered inline; now inline") {
 		t.Errorf("the row says %q", detail)
 	}
@@ -507,6 +532,12 @@ func TestAHostThatHoldsAViewToAHeightIsNotCalledBroken(t *testing.T) {
 	h.wantStatus(report, "size", "partly")
 	if detail := report.Checks["size"].Detail; !strings.Contains(detail, "It stops at 300") {
 		t.Errorf("the size row says %q", detail)
+	}
+	// What a press opens may lie under the fold there, so the scrollbar shows.
+	var held string
+	h.in(i, "return d.documentElement.dataset.held || '';", &held)
+	if held != "true" {
+		t.Error("a view held to a height hides its scrollbar")
 	}
 }
 
@@ -577,6 +608,9 @@ func TestAPersonTriesALinkFromThePageItself(t *testing.T) {
 	h.click(i, "[data-feature='links']")
 	h.click(i, "[data-panel='links'] .check-try")
 	h.untilIn(i, "d.querySelector(\"[data-check='open_link'] .check-status\").dataset.status === 'works'")
+	if found := h.found(i, "links"); found != "works" {
+		t.Errorf("after a press the host took, links are %q", found)
+	}
 	var opened []string
 	h.in(i, "return f.links;", &opened)
 	if len(opened) != 1 || opened[0] != checkServer {

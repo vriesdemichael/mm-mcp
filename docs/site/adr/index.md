@@ -44,3 +44,6 @@ holds and why, and the alternatives it turned down.
 - [ADR-035: A proposed post waits as the person's draft, for them to send](035-a-proposed-post-waits-as-the-persons-draft.md)
 - [ADR-036: Real clients run the views at pinned versions, with a scripted model](036-real-clients-run-the-views-at-pinned-versions-with-a-scripted-model.md)
 - [ADR-037: The views are tested in the bridge, in real clients, and by hand](037-the-views-are-tested-in-the-bridge-in-real-clients-and-by-hand.md)
+- [ADR-038: A view does less where its client does less, and each loss has a fallback](038-a-view-does-less-where-its-client-does-less-and-each-loss-has-a-fallback.md)
+- [ADR-039: What a client lets a view do is measured from inside a view, when the person asks](039-what-a-client-lets-a-view-do-is-measured-from-inside-a-view.md)
+- [ADR-040: The check says what a person notices, small, and keeps what it measured closed](040-the-check-says-what-a-person-notices-and-keeps-what-it-measured-closed.md)
