@@ -45,6 +45,8 @@ const state = {
   copied: "",
   // Whether the person has opened what is there for a bug report.
   open: false,
+  // Which thing the person has opened to read more of, if any.
+  picked: "",
 };
 
 const AUTOMATIC = [
@@ -385,6 +387,9 @@ async function checkSize() {
   reportHeight();
   await wait(SETTLE_MS);
   const grown = window.innerHeight;
+  // A view shorter than what its host holds it to meets that height only once
+  // it has grown.
+  const held = grown > before && grown + 1 < document.getElementById("app").getBoundingClientRect().height;
   state.measuring = false;
   render();
   reportHeight();
@@ -392,6 +397,10 @@ async function checkSize() {
   const after = window.innerHeight;
   const scrollbar = window.innerWidth - root.clientWidth;
   delete root.dataset.measuring;
+  if (held) {
+    setRow("size", "partly", t("check.size_capped", { height: String(grown) }));
+    return;
+  }
   const followed = grown > before;
   const detail = t("check.size_detail", { before: String(before), grown: String(grown), after: String(after), scrollbar: String(scrollbar) });
   if (!followed) setRow("size", "fails", detail);
@@ -693,15 +702,38 @@ function foundWord(found) {
   return found === "missing" ? t("check.status_missing") : t("check.status_running");
 }
 
-function featureOf(feature) {
+// tileOf is a thing a person notices, small: what it is and whether it works
+// here. A press opens what there is to say of it under the tiles, and another
+// closes it, so the view stays small until asked.
+function tileOf(feature) {
   const found = feature.found();
   const mark = found === "works" ? icon("check") : found === "missing" ? icon("alert-circle") : null;
-  return el("section", { class: "check-feature", dataset: { feature: feature.id, found } },
-    el("div", { class: "check-feature-head" },
-      el("span", { class: "check-mark" }, mark),
-      el("h3", { class: "check-feature-name" }, feature.name()),
-      el("span", { class: "check-found" }, foundWord(found))),
-    found === "trying" ? null : el("p", { class: "check-said" }, feature.said(found)),
+  const picked = state.picked === feature.id;
+  return el("button", {
+    type: "button",
+    class: "check-tile",
+    dataset: { feature: feature.id, found },
+    "aria-expanded": picked ? "true" : "false",
+    "aria-controls": "check-panel",
+    disabled: found === "trying",
+    onclick: () => {
+      state.picked = picked ? "" : feature.id;
+      render();
+    },
+  },
+  el("span", { class: "check-mark" }, mark),
+  el("span", { class: "check-tile-name" }, feature.name()),
+  el("span", { class: "check-found" }, foundWord(found)));
+}
+
+// panelOf is what there is to say of the thing the person opened: what it
+// means, a picture of a view with it beside one without where it is missing,
+// and a press to try it where it works.
+function panelOf(feature) {
+  const found = feature.found();
+  if (found === "trying") return null;
+  return el("section", { class: "check-panel", id: "check-panel", "aria-label": feature.name(), dataset: { panel: feature.id, found } },
+    el("p", { class: "check-said" }, feature.said(found)),
     found === "missing" && feature.sample ? el("div", { class: "check-compare" },
       example(t("check.example_works"), feature.sample(true), false),
       example(t("check.example_here"), feature.sample(false), true)) : null,
@@ -792,7 +824,8 @@ function content() {
       app ? el("span", { class: "muted check-app" }, app) : null),
     el("p", { class: "check-headline", role: "status", dataset: { finished: state.finished ? "true" : "false" } }, headline()),
     warnings().map((line) => el("p", { class: "notice check-warning" }, line)),
-    FEATURES.map(featureOf),
+    el("div", { class: "check-tiles" }, FEATURES.map(tileOf)),
+    FEATURES.filter((feature) => feature.id === state.picked).map(panelOf),
     state.finished ? el("p", { class: "muted check-harmless" }, t("check.harmless")) : null,
     details(),
     state.measuring ? el("div", { class: "check-spacer" }) : null,
@@ -804,11 +837,13 @@ function render() {
   // A press that redraws the page keeps the person's place on what they pressed.
   const active = document.activeElement && document.activeElement.closest ? document.activeElement : null;
   const row = active ? active.closest("[data-check]") : null;
-  const feature = active ? active.closest("[data-feature]") : null;
+  const tile = active ? active.closest("[data-feature]") : null;
+  const panel = active ? active.closest("[data-panel]") : null;
   app.replaceChildren(...content());
   let again = null;
   if (row) again = app.querySelector("[data-check=\"" + row.dataset.check + "\"] .check-press");
-  else if (feature) again = app.querySelector("[data-feature=\"" + feature.dataset.feature + "\"] .check-try");
+  else if (tile) again = app.querySelector("[data-feature=\"" + tile.dataset.feature + "\"]");
+  else if (panel) again = app.querySelector("[data-panel=\"" + panel.dataset.panel + "\"] .check-try");
   if (again) again.focus({ preventScroll: true });
 }
 

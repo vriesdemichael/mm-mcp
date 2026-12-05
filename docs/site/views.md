@@ -142,10 +142,11 @@ places cannot do so out of your sight.
 
 Apps differ in what they let a view do. Ask your agent what yours can do, or why
 a view shows no pictures, buttons or links, and it shows a check with
-[`check_views`](tools.md#check_views). The check says whether buttons, pictures,
-links and full screen work in your app. For each one that does not, it draws a
-view as it looks where the thing works, beside one as it looks in your app. A
-link and full screen you can try with a press.
+[`check_views`](tools.md#check_views). The check is small: one tile each for
+buttons, pictures, links and full screen, marked as working in your app or not.
+Press a tile to see what it means. For one that does not work, that is a view
+as it looks where the thing works, beside one as it looks in your app. A link
+and full screen you can try from there.
 
 Everything the check tried, one by one, is under its technical details, closed
 until you open them, with a report. The report holds no credential, post or
