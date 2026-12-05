@@ -534,7 +534,8 @@ states before it acts ([below](#how-a-write-is-checked)).
 :   Measures what your app lets a view do, which `diagnose` cannot see from the
     server: it shows you a check, as a view, that tries reading pictures and
     files, calling tools, reaching the network, opening links and going
-    fullscreen, and says what each means for mm-mcp. Your agent calls it when you
+    fullscreen, and shows what a view looks like in your app for each thing it
+    cannot do there. Your agent calls it when you
     ask what your app can do, or why a view shows no pictures, buttons or links.
     In an app that shows no views it shows nothing, and says so.
 
