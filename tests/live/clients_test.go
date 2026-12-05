@@ -53,6 +53,54 @@ var mmMCP = sync.OnceValues(func() (string, error) {
 	return program, nil
 })
 
+// updatedRelease is the release mmMCPUpdated says it is, which a view shows.
+const updatedRelease = "updated"
+
+// mmMCPUpdated is mm-mcp as an update of it would be: another release, with a
+// view page that differs, so the stamp its pages carry differs too. A build
+// overlay changes the page, and the source stays as it is.
+var mmMCPUpdated = sync.OnceValues(func() (string, error) {
+	dir, err := os.MkdirTemp("", "mm-mcp-clients-updated-")
+	if err != nil {
+		return "", err
+	}
+	page, err := filepath.Abs("../../internal/views/page/check.js")
+	if err != nil {
+		return "", err
+	}
+	content, err := os.ReadFile(page) //nolint:gosec // the repository's own file
+	if err != nil {
+		return "", err
+	}
+	changed := filepath.Join(dir, "check.js")
+	if err := os.WriteFile(changed, append(content, []byte("// An update.\n")...), 0o600); err != nil {
+		return "", err
+	}
+	overlay, err := json.Marshal(map[string]any{"Replace": map[string]string{page: changed}})
+	if err != nil {
+		return "", err
+	}
+	overlayFile := filepath.Join(dir, "overlay.json")
+	if err := os.WriteFile(overlayFile, overlay, 0o600); err != nil {
+		return "", err
+	}
+	program := filepath.Join(dir, "mm-mcp")
+	if runtime.GOOS == "windows" {
+		program += ".exe"
+	}
+	output, err := exec.Command("go", "build", "-overlay", overlayFile,
+		"-ldflags", "-X github.com/vriesdemichael/mm-mcp/internal/version.Version="+updatedRelease,
+		"-o", program, "../../cmd/mm-mcp").CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("building the updated mm-mcp: %w: %s", err, output)
+	}
+	return program, nil
+})
+
+// mmMCPPath is the file, in a client's folder, that names the mm-mcp its
+// wrapper starts.
+const mmMCPPath = "mm-mcp.path"
+
 // clientRun is a client the test started, and the model it talks to.
 type clientRun struct {
 	t      *testing.T
@@ -61,6 +109,28 @@ type clientRun struct {
 	model  *scriptedmodel.Model
 	// logs holds mm-mcp's and the client's output, kept on failure.
 	logs string
+	// home is the client's own folder, which holds the file naming the mm-mcp
+	// the client starts.
+	home string
+	// launch starts the client, and process is the one running.
+	launch  func() *exec.Cmd
+	process *exec.Cmd
+}
+
+// update has the client start program as mm-mcp from now on, as an update of
+// mm-mcp on the person's machine does. An mm-mcp that is running goes on
+// running.
+func (c *clientRun) update(program string) {
+	c.t.Helper()
+	check(c.t, os.WriteFile(filepath.Join(c.home, mmMCPPath), []byte(program+"\n"), 0o600))
+}
+
+// restart ends the client and starts it again, with all it kept.
+func (c *clientRun) restart() {
+	c.t.Helper()
+	endGroup(c.process)
+	c.process = c.launch()
+	c.waitForDebugging()
 }
 
 // clientOptions says how a client is set up.
@@ -89,8 +159,9 @@ func startClient(t *testing.T, client, token string, options clientOptions) *cli
 	home := t.TempDir()
 	logs := filepath.Join(home, "logs")
 	check(t, os.MkdirAll(logs, 0o755))
-	wrapper := writeWrapper(t, home, server, token, filepath.Join(logs, "mm-mcp.log"), options.writes)
-	run := &clientRun{t: t, client: client, port: freePort(t), model: model, logs: logs}
+	wrapper := writeWrapper(t, home, token, filepath.Join(logs, "mm-mcp.log"), options.writes)
+	run := &clientRun{t: t, client: client, port: freePort(t), model: model, logs: logs, home: home}
+	run.update(server)
 
 	var args []string
 	environment := append(os.Environ(), "SCRIPTED_MODEL_URL="+modelServer.URL)
@@ -116,15 +187,19 @@ func startClient(t *testing.T, client, token string, options clientOptions) *cli
 	}
 	output, err := os.Create(filepath.Join(logs, client+".log"))
 	check(t, err)
-	command := exec.Command(program, args...)
-	command.Env, command.Stdout, command.Stderr = environment, output, output
-	inGroup(command)
-	check(t, command.Start())
+	run.launch = func() *exec.Cmd {
+		command := exec.Command(program, args...)
+		command.Env, command.Stdout, command.Stderr = environment, output, output
+		inGroup(command)
+		check(t, command.Start())
+		return command
+	}
+	run.process = run.launch()
 	t.Cleanup(func() {
 		if t.Failed() {
 			run.keep()
 		}
-		endGroup(command)
+		endGroup(run.process)
 		_ = output.Close()
 	})
 	run.waitForDebugging()
@@ -139,7 +214,10 @@ func startClient(t *testing.T, client, token string, options clientOptions) *cli
 // chat. On Windows each writes a log of its own, named by when it started,
 // since cmd opens the file it redirects to for itself alone, and a second
 // mm-mcp sent to the same file ends before it has answered.
-func writeWrapper(t *testing.T, home, server, token, log string, writes bool) string {
+//
+// The wrapper reads which mm-mcp to start from a file each time it runs, so a
+// test can update mm-mcp under a running client.
+func writeWrapper(t *testing.T, home, token, log string, writes bool) string {
 	t.Helper()
 	settings := [][2]string{{"MM_URL", liveURL}, {"MM_TOKEN", token}, {"MM_MCP_ALLOW_WRITES", fmt.Sprint(writes)}}
 	var script, path string
@@ -152,14 +230,15 @@ func writeWrapper(t *testing.T, home, server, token, log string, writes bool) st
 		// The time of day without its colons, a space before a single-digit
 		// hour made a zero, and a number cmd draws.
 		script += "set \"started=%TIME::=%\"\r\nset \"started=%started: =0%\"\r\n"
-		script += fmt.Sprintf("\"%s\" serve 2>>\"%s-%%started%%-%%RANDOM%%.log\"\r\n", server, strings.TrimSuffix(log, ".log"))
+		script += fmt.Sprintf("set /p server=<\"%s\"\r\n", filepath.Join(home, mmMCPPath))
+		script += fmt.Sprintf("\"%%server%%\" serve 2>>\"%s-%%started%%-%%RANDOM%%.log\"\r\n", strings.TrimSuffix(log, ".log"))
 	} else {
 		path = filepath.Join(home, "mm-mcp.sh")
 		script = "#!/bin/sh\n"
 		for _, setting := range settings {
 			script += fmt.Sprintf("export %s='%s'\n", setting[0], setting[1])
 		}
-		script += fmt.Sprintf("exec '%s' serve 2>>'%s'\n", server, log)
+		script += fmt.Sprintf("exec \"$(cat '%s')\" serve 2>>'%s'\n", filepath.Join(home, mmMCPPath), log)
 	}
 	check(t, os.WriteFile(path, []byte(script), 0o700))
 	return path
@@ -434,6 +513,112 @@ func TestClientsRunTheCheckOfWhatTheyLetAViewDo(t *testing.T) {
 			}
 		})
 	}
+}
+
+// mm-mcp updated under a running client (ADR-039). Both clients start an
+// mm-mcp of its own for each conversation and leave it running while the
+// conversation is open, so a new conversation gets the mm-mcp that is
+// installed then, page and answer alike, an open one keeps the one it has,
+// and one whose server VS Code restarts gets the installed one. A check's
+// page and its answer are from two builds in one place: an earlier
+// conversation shown again, whose answer the client kept and whose page it
+// reads anew from the mm-mcp it now starts. There the check says so, and
+// asked again it is whole.
+func TestClientsShowACheckFromOneBuildAfterAnUpdateButInAnEarlierConversation(t *testing.T) {
+	installed, err := mmMCP()
+	check(t, err)
+	updated, err := mmMCPUpdated()
+	check(t, err)
+	const (
+		before  = "mm-mcp dev"
+		after   = "mm-mcp " + updatedRelease
+		differs = "This check was asked for before mm-mcp was updated, or your app kept an older copy of this view."
+	)
+	for _, client := range testclients.Clients {
+		t.Run(client, func(t *testing.T) {
+			admin := admin(t)
+			user := seedUser(t, admin)
+			run := startClient(t, client, personalAccessToken(t, admin, user.Id).Token, clientOptions{})
+			run.drive("ready", nil)
+			// asked asks for the check, and waits for one drawn by the release
+			// named whose page and answer are from one build.
+			asked := func(release string) {
+				t.Helper()
+				run.send(script("check_views", map[string]any{}), approving(client))
+				run.drive("view", map[string]any{"text": release, "without": differs})
+			}
+			asked(before)
+
+			// An earlier conversation, shown again by a client started after the
+			// update. title is what the client calls it: Goose asks its model,
+			// and VS Code takes the first message.
+			run.update(updated)
+			run.restart()
+			run.drive("ready", nil)
+			title := scriptedmodel.Untitled
+			if client == testclients.VSCode {
+				title = script("check_views", map[string]any{})
+			}
+			run.drive("reopen", map[string]any{"title": title})
+			if client == testclients.VSCode {
+				// VS Code draws a view once its conversation's mm-mcp runs,
+				// which a turn in that conversation starts.
+				run.send(script("get_me", map[string]any{}), approving(client))
+			}
+			// The page is the updated mm-mcp's, and says its answer is not.
+			earlier := run.drive("view", map[string]any{"text": differs, "also": after})
+			mustContain(t, "the check of an earlier conversation, after an update", fmt.Sprint(earlier["text"]), "Ask for the check again.")
+			// Asked again there, it is the updated mm-mcp's whole.
+			asked(after)
+
+			run.drive("newchat", nil)
+			asked(after)
+
+			// The mm-mcp of a conversation is the one installed when it starts,
+			// with the client left running.
+			run.update(installed)
+			run.drive("newchat", nil)
+			asked(before)
+
+			// An open conversation keeps the mm-mcp it started: its next turn
+			// starts none.
+			run.update(updated)
+			running := run.started()
+			run.send(script("get_me", map[string]any{}), approving(client))
+			if now := run.started(); now != running {
+				t.Fatalf("%s had started mm-mcp %d times, and %d times after a turn in an open conversation", client, running, now)
+			}
+			if client != testclients.VSCode {
+				return
+			}
+			// VS Code lets the person restart a conversation's server, and reads
+			// the page again when they do.
+			run.drive("restartserver", nil)
+			eventually(t, time.Minute, func() (bool, string) {
+				now := run.started()
+				return now > running, fmt.Sprintf("VS Code has started mm-mcp %d times, as before its server was stopped", now)
+			})
+			asked(after)
+		})
+	}
+}
+
+// started is how many times the client has started mm-mcp, which says on its
+// error output that it connected.
+func (c *clientRun) started() int {
+	c.t.Helper()
+	entries, err := os.ReadDir(c.logs)
+	check(c.t, err)
+	count := 0
+	for _, entry := range entries {
+		if !strings.HasPrefix(entry.Name(), "mm-mcp") {
+			continue
+		}
+		content, err := os.ReadFile(filepath.Join(c.logs, entry.Name())) //nolint:gosec // the test's own log
+		check(c.t, err)
+		count += strings.Count(string(content), "mm-mcp: connected to")
+	}
+	return count
 }
 
 // In Goose's approve mode every call a view makes is refused, so the view
