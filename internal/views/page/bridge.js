@@ -127,7 +127,7 @@ function createBridge(appInfo) {
     },
 
     // A display mode, which the host may refuse: an opened image asks for the
-    // room the host has, and the client check to see what it answers (ADR-022).
+    // room the host has, and the client check to see what it answers (ADR-039).
     requestDisplayMode(mode, timeout) {
       return request("ui/request-display-mode", { mode }, timeout);
     },

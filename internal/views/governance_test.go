@@ -2,6 +2,8 @@ package views_test
 
 import (
 	"maps"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"sort"
@@ -324,4 +326,53 @@ func TestEveryCatalogHasTheEnglishWords(t *testing.T) {
 // rather than put in the count.
 func without(list []string, value string) []string {
 	return slices.DeleteFunc(slices.Clone(list), func(item string) bool { return item == value })
+}
+
+// tile is a thing the client check draws a tile for, as its script declares it.
+var tile = regexp.MustCompile(`(?m)^    id: "([a-z]+)",$`)
+
+// fallbackRow is a row of ADR-038's table, by the thing it gives a fallback.
+var fallbackRow = regexp.MustCompile(`(?m)^\| \*\*([^*]+)\*\*`)
+
+// A tile says a thing is missing and what the person gets instead, so each is
+// a thing ADR-038 gives a fallback, under the name the tile shows (ADR-040).
+func TestEveryTileOfTheClientCheckHasARecordedFallback(t *testing.T) {
+	t.Parallel()
+	records, err := filepath.Glob(filepath.Join("..", "..", "docs", "site", "adr", "038-*.md"))
+	if err != nil || len(records) != 1 {
+		t.Fatalf("found %v, %v; want ADR-038", records, err)
+	}
+	record, err := os.ReadFile(records[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	recorded := map[string]bool{}
+	for _, match := range fallbackRow.FindAllStringSubmatch(string(record), -1) {
+		recorded[match[1]] = true
+	}
+	if len(recorded) < 5 {
+		t.Fatalf("only %d rows found in ADR-038's table; the scan has stopped matching", len(recorded))
+	}
+	catalogs, err := views.Catalogs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	script, err := views.Asset("check.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tiles := tile.FindAllStringSubmatch(script, -1)
+	if len(tiles) < 3 {
+		t.Fatalf("only %d tiles found; the scan has stopped matching", len(tiles))
+	}
+	for _, match := range tiles {
+		name, ok := catalogs["en"]["check."+match[1]].(string)
+		if !ok {
+			t.Errorf("the tile %s has no name in English", match[1])
+			continue
+		}
+		if !recorded[name] {
+			t.Errorf("the check draws a tile for %q, which ADR-038's table gives no fallback", name)
+		}
+	}
 }

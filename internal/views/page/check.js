@@ -1,4 +1,4 @@
-// The client check (ADR-022): what this client lets a view do, measured from
+// The client check (ADR-039): what this client lets a view do, measured from
 // inside a view, since the server sees none of what passes between a page and
 // its host. check_views shows it when the person asks.
 //
@@ -378,6 +378,7 @@ async function checkSize() {
   }
   const before = window.innerHeight;
   if (before + 1 < document.getElementById("app").getBoundingClientRect().height) {
+    root.dataset.held = "true";
     setRow("size", "partly", t("check.size_capped", { height: String(before) }));
     return;
   }
@@ -398,6 +399,8 @@ async function checkSize() {
   const scrollbar = window.innerWidth - root.clientWidth;
   delete root.dataset.measuring;
   if (held) {
+    // What a press opens may then lie under the fold, so the scrollbar shows.
+    root.dataset.held = "true";
     setRow("size", "partly", t("check.size_capped", { height: String(grown) }));
     return;
   }
@@ -495,6 +498,7 @@ function reportText() {
     available_display_modes: state.context.availableDisplayModes || null,
     container_dimensions: state.context.containerDimensions || null,
     platform: state.context.platform || null,
+    views: tilesFound(),
     checks,
     display_changes: state.changes,
     effects: effects(),
@@ -557,7 +561,9 @@ async function selectReport(area) {
 }
 
 // What a person notices in a view, each from what the rows found: "trying"
-// until its row is in, then "works" or "missing".
+// until its row is in, then "works", "partly" or "missing". What a host only
+// says it does is "offered" until a press has tried it, since what a client
+// declares does not say whether it works (ADR-039).
 
 function settled(id) {
   const status = statusOf(id);
@@ -565,22 +571,35 @@ function settled(id) {
   return status === "fails" ? "missing" : "works";
 }
 
-function linksFound() {
+function picturesFound() {
+  const found = settled("read_image");
+  return found === "missing" && carried() ? "partly" : found;
+}
+
+// pressed is what a thing that waits for a press is found to be: missing where
+// the host does not offer it or the press failed, and working once one worked.
+function pressed(offered, id) {
   if (!state.rows.has("host")) return "trying";
-  return !state.capabilities.openLinks || statusOf("open_link") === "fails" ? "missing" : "works";
+  if (!offered || statusOf(id) === "fails") return "missing";
+  return statusOf(id) === "works" ? "works" : "offered";
+}
+
+function linksFound() {
+  return pressed(Boolean(state.capabilities.openLinks), "open_link");
 }
 
 function fullscreenFound() {
-  if (!state.rows.has("host")) return "trying";
   const modes = state.context.availableDisplayModes;
-  const offered = !Array.isArray(modes) || modes.includes("fullscreen");
-  return !offered || statusOf("display_fullscreen") === "fails" ? "missing" : "works";
+  return pressed(!Array.isArray(modes) || modes.includes("fullscreen"), "display_fullscreen");
 }
 
 function carried() {
   return Boolean(state.data && state.data.carries_pictures);
 }
 
+// The tiles are what a person sees a view do or not do. Whether a view's word
+// to the model arrives is not among them: a host takes it and may drop it, so
+// no view can tell (ADR-040).
 const FEATURES = [
   {
     id: "buttons",
@@ -592,10 +611,10 @@ const FEATURES = [
   {
     id: "pictures",
     name: () => t("check.pictures"),
-    found: () => settled("read_image"),
+    found: picturesFound,
     said: (found) => {
-      if (found !== "missing") return t("check.pictures_works");
-      return carried() ? t("check.pictures_carried") : t("check.pictures_missing");
+      if (found === "works") return t("check.pictures_works");
+      return found === "partly" ? t("check.pictures_carried") : t("check.pictures_missing");
     },
     sample: postSample,
   },
@@ -603,30 +622,32 @@ const FEATURES = [
     id: "links",
     name: () => t("check.links"),
     found: linksFound,
-    said: (found) => found === "missing" ? t("check.links_missing") : t("check.links_works"),
+    said: (found) => {
+      if (found === "missing") return t("check.links_missing");
+      return found === "offered" ? t("check.links_offered") : t("check.links_works");
+    },
     sample: linkSample,
-    attempt: () => [
-      tryButton(t("check.try_link"), () => pressLink("open_link", SERVER)),
-      statusOf("open_link") === "works" ? el("span", { class: "muted", role: "status" }, t("check.link_tried")) : null,
-    ],
+    attempt: () => tryButton(t("check.try_link"), () => pressLink("open_link", SERVER)),
   },
   {
     id: "fullscreen",
     name: () => t("check.fullscreen"),
     found: fullscreenFound,
-    said: (found) => found === "missing" ? t("check.fullscreen_missing") : t("check.fullscreen_works"),
+    said: (found) => {
+      if (found === "missing") return t("check.fullscreen_missing");
+      return found === "offered" ? t("check.fullscreen_offered") : t("check.fullscreen_works");
+    },
     sample: screenSample,
     attempt: () => state.context.displayMode === "fullscreen"
       ? tryButton(t("check.try_inline"), () => pressDisplay("display_inline", "inline"))
       : tryButton(t("check.try_fullscreen"), () => pressDisplay("display_fullscreen", "fullscreen")),
   },
-  {
-    id: "agent",
-    name: () => t("check.agent"),
-    found: () => settled("model_context"),
-    said: (found) => found === "missing" ? t("check.agent_missing") : t("check.agent_works"),
-  },
 ];
+
+// lacking is whether a thing found so is one the person goes without here.
+function lacking(found) {
+  return found === "missing" || found === "partly";
+}
 
 function tryButton(label, press) {
   return el("button", { type: "button", class: "action check-try", onclick: press }, label);
@@ -694,12 +715,23 @@ function screenSample(works) {
 function example(caption, sample, here) {
   return el("figure", { class: "check-example", dataset: { here: here ? "true" : "false" } },
     el("figcaption", {}, caption),
-    el("div", { class: "check-sample", "aria-hidden": "true", inert: true }, sample));
+    el("div", { class: "check-sample", inert: true }, sample));
 }
 
 function foundWord(found) {
-  if (found === "works") return t("check.status_works");
-  return found === "missing" ? t("check.status_missing") : t("check.status_running");
+  switch (found) {
+    case "works": return t("check.status_works");
+    case "missing": return t("check.status_missing");
+    case "partly": return t("check.status_partly");
+    case "offered": return t("check.status_offered");
+    default: return t("check.status_running");
+  }
+}
+
+function markOf(found) {
+  if (found === "works") return icon("check");
+  if (lacking(found)) return icon("alert-circle");
+  return found === "offered" ? icon("open") : null;
 }
 
 // tileOf is a thing a person notices, small: what it is and whether it works
@@ -707,7 +739,7 @@ function foundWord(found) {
 // closes it, so the view stays small until asked.
 function tileOf(feature) {
   const found = feature.found();
-  const mark = found === "works" ? icon("check") : found === "missing" ? icon("alert-circle") : null;
+  const mark = markOf(found);
   const picked = state.picked === feature.id;
   return el("button", {
     type: "button",
@@ -734,10 +766,10 @@ function panelOf(feature) {
   if (found === "trying") return null;
   return el("section", { class: "check-panel", id: "check-panel", "aria-label": feature.name(), dataset: { panel: feature.id, found } },
     el("p", { class: "check-said" }, feature.said(found)),
-    found === "missing" && feature.sample ? el("div", { class: "check-compare" },
+    lacking(found) && feature.sample ? el("div", { class: "check-compare", "aria-hidden": "true" },
       example(t("check.example_works"), feature.sample(true), false),
       example(t("check.example_here"), feature.sample(false), true)) : null,
-    found === "works" && feature.attempt ? el("div", { class: "check-attempt" }, feature.attempt()) : null);
+    !lacking(found) && feature.attempt ? el("div", { class: "check-attempt" }, feature.attempt()) : null);
 }
 
 // What stands in the way of every view, said before the rest.
@@ -750,8 +782,14 @@ function warnings() {
 
 function headline() {
   if (!state.finished) return t("check.headline_trying");
-  const whole = warnings().length === 0 && FEATURES.every((feature) => feature.found() === "works");
+  if (state.arrived && !state.arrived.structuredContent) return t("check.headline_none");
+  const whole = warnings().length === 0 && !FEATURES.some((feature) => lacking(feature.found()));
   return whole ? t("check.headline_all") : t("check.headline_some");
+}
+
+// tilesFound is what the tiles say, for the report: what the person saw.
+function tilesFound() {
+  return Object.fromEntries(FEATURES.map((feature) => [feature.id, feature.found()]));
 }
 
 // The page: what was found, in a person's words, and under it, closed until
@@ -826,7 +864,7 @@ function content() {
     warnings().map((line) => el("p", { class: "notice check-warning" }, line)),
     el("div", { class: "check-tiles" }, FEATURES.map(tileOf)),
     FEATURES.filter((feature) => feature.id === state.picked).map(panelOf),
-    state.finished ? el("p", { class: "muted check-harmless" }, t("check.harmless")) : null,
+    state.finished ? el("p", { class: "muted check-harmless" }, t("check.harmless"), " ", el("span", { class: "check-release" }, "mm-mcp " + RELEASE)) : null,
     details(),
     state.measuring ? el("div", { class: "check-spacer" }) : null,
   ].flat().filter(Boolean);

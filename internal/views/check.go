@@ -9,7 +9,7 @@ import (
 	"sync"
 )
 
-// The client check's page (ADR-022): what check_views shows, to measure what a
+// The client check's page (ADR-039): what check_views shows, to measure what a
 // client lets a view do. It is a page of its own, because a host binds a page
 // to a tool, and because it declares what the page that draws Mattermost
 // promises never to: the server's own address, to see whether the client

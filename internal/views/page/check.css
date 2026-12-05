@@ -2,6 +2,8 @@
 /* The client check. */
 
 :root[data-measuring="true"] { scrollbar-width: auto; }
+/* A view its host holds to a height shows that there is more under the fold. */
+:root[data-held="true"]:not([data-display="fullscreen"]) { scrollbar-width: thin; }
 
 .check-title { margin: 0; font-size: var(--mm-heading); font-weight: 600; }
 .check-group { margin: 14px 0 4px; font-size: var(--mm-text-sm); font-weight: 600; }
@@ -41,7 +43,7 @@
 .check-app { font-size: var(--mm-text-xs); unicode-bidi: isolate; }
 .check-headline { margin: 0 0 8px; }
 .check-headline[data-finished="false"] { font-weight: 400; color: var(--mm-text-muted); }
-.check-harmless { margin: 8px 0 0; font-size: var(--mm-text-xs); }
+.check-harmless { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin: 8px 0 0; font-size: var(--mm-text-xs); }
 
 .check-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 6px; }
 .check-tile {
@@ -61,14 +63,14 @@
 .check-tile:hover { background: var(--mm-bg-hover); }
 .check-tile:disabled { cursor: progress; }
 .check-tile[aria-expanded="true"] { border-color: var(--mm-link); box-shadow: inset 0 0 0 1px var(--mm-link); }
-.check-tile[data-found="missing"] { background: var(--mm-warning-bg); border-color: var(--mm-border-strong); }
+.check-tile[data-found="missing"], .check-tile[data-found="partly"] { background: var(--mm-warning-bg); border-color: var(--mm-border-strong); }
 .check-mark { grid-row: span 2; display: grid; place-items: center; inline-size: 22px; block-size: 22px; border-radius: var(--mm-radius-full); background: var(--mm-bg-hover); color: var(--mm-text-muted); }
 .check-tile[data-found="works"] .check-mark { background: var(--color-background-success, light-dark(#e3f4ea, #1d3327)); color: var(--color-text-success, light-dark(#1f7a4d, #7ee2b8)); }
-.check-tile[data-found="missing"] .check-mark { background: var(--mm-bg); color: var(--color-text-warning, light-dark(#8a5a00, #f0c36d)); }
+.check-tile[data-found="missing"] .check-mark, .check-tile[data-found="partly"] .check-mark { background: var(--mm-bg); color: var(--color-text-warning, light-dark(#8a5a00, #f0c36d)); }
 .check-tile-name { display: block; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .check-found { display: block; font-size: var(--mm-text-xs); color: var(--mm-text-muted); }
 .check-tile[data-found="works"] .check-found { color: var(--color-text-success, light-dark(#1f7a4d, #7ee2b8)); }
-.check-tile[data-found="missing"] .check-found { color: var(--color-text-warning, light-dark(#8a5a00, #f0c36d)); }
+.check-tile[data-found="missing"] .check-found, .check-tile[data-found="partly"] .check-found { color: var(--color-text-warning, light-dark(#8a5a00, #f0c36d)); }
 
 .check-panel {
   margin-block-start: 8px;
