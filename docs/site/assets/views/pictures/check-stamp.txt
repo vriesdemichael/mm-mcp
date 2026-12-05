@@ -1,0 +1,5 @@
+check dc991e348a769ba9018fcdd6280775ca025f432291ae51cac6cb14fa852183c5
+picture check-press-to-try-light.png
+picture check-press-to-try-dark.png
+picture check-buttons-missing-light.png
+picture check-buttons-missing-dark.png

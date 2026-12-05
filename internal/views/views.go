@@ -34,6 +34,12 @@ func DocsPage() string {
 	return Page(DocsServer, Settings{Changes: true, Posts: true})
 }
 
+// DocsCheckPage is the client check's page as the documentation pictures it:
+// for DocsServer, reached at the address the recordings use.
+func DocsCheckPage() string {
+	return CheckPage(DocsServer, "https://chat.example.com", "dev")
+}
+
 // The MCP Apps names mm-mcp speaks.
 const (
 	// Extension is the capability a client declares when it renders views.

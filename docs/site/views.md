@@ -21,7 +21,8 @@ as it was.
     VS Code shows them once `chat.mcp.apps.enabled` is on in its settings.
     Claude Code shows them in the Claude desktop app, to read. Ask your agent
     to run `diagnose` and it tells you whether yours does
-    ([Installation](installation.md)).
+    ([Installation](installation.md)). Ask it what views can do in your app,
+    and it shows you [a check](#see-what-your-app-lets-a-view-do).
 
     Seeing a thread, or what you missed, works as soon as mm-mcp is set up.
     Drafting a post, and **Post**, **Edit**, **Discard** and **Mark read** in
@@ -140,20 +141,86 @@ places cannot do so out of your sight.
 
 ## See what your app lets a view do
 
-Apps differ in what they let a view do. Ask your agent what yours can do, or why
-a view shows no pictures, buttons or links, and it shows a check with
-[`check_views`](tools.md#check_views). The check is small: one tile each for
-buttons, pictures, links and full screen, marked as working in your app or not.
-Press a tile to see what it means. For one that does not work, that is a view
-as it looks where the thing works, beside one as it looks in your app. Where
-your app says it opens links or gives the full screen, that tile says "Press to
-try" until you press it: an app can say so and still refuse, so the check tries.
+Apps differ in what they let a view do: one shows no profile pictures, another
+no buttons. mm-mcp measures it in your own app, with a check your agent shows
+you as a view.
 
-Everything the check tried, one by one, is under its technical details, closed
-until you open them, with a report. The report holds no credential, post or
-person, and not your server's address, so you can paste it into an issue. It
-does name your app and its version. Where your app lets it,
-your agent can read the report too.
+### When to ask for it
+
+- **A view looks poorer than the ones on this page.** Initials where pictures
+  should be, no **Post**, **Edit** or **Discard** under a draft, or an address
+  to copy where a link should open.
+- **Your app is new to you, or it updated.** What an app lets a view do changes
+  from one release to the next.
+- **You are about to report a problem with a view.** The check's report is what
+  an issue needs first.
+
+Where no view shows at all, the check has nothing to run in. Ask your agent to
+run [`diagnose`](tools.md#diagnose) instead, which says whether your app shows
+views ([If your app shows no views](#if-your-app-shows-no-views)).
+
+### How to ask
+
+Ask your agent in your own words:
+
+> What can views do in this app?
+
+> Why does this view have no buttons?
+
+It runs [`check_views`](tools.md#check_views). You can also name the tool:
+"run check_views". There is nothing to switch on first. The check works with
+writes off, and it changes nothing in Mattermost.
+
+The check shows in the chat and says what it finds as it goes. The pictures
+here are pictures, not live as the views above are: the check runs only inside
+an app.
+
+![The check as it opens in an app that passes everything on: four tiles in a row. Buttons and Pictures say Works, Links and Full screen say Press to try. Under them, a line that opens the technical details and a report.](assets/views/pictures/check-press-to-try-light.png#only-light){ width="640" }
+![The check as it opens in an app that passes everything on: four tiles in a row. Buttons and Pictures say Works, Links and Full screen say Press to try. Under them, a line that opens the technical details and a report.](assets/views/pictures/check-press-to-try-dark.png#only-dark){ width="640" }
+
+### What it tells you
+
+Each tile is one thing you would notice in a view, and says one of five things.
+
+| The tile says | What it means |
+|---|---|
+| **Works** | The check tried it in your app, and it worked. |
+| **Partly** | It works in some views and not in others. Press the tile to read which. |
+| **Not here** | Your app does not do it. A view does something else instead: see the next table. |
+| **Press to try** | Your app says it does it, which an app can say and still refuse. Press the tile and the check tries: it opens your Mattermost in your browser, or asks for the full screen. |
+| **Checking** | The check has not finished with it yet. |
+
+Press any tile to read what it means for you, and press it again to close it.
+For a thing that is not there, the tile opens to a view as it looks where the
+thing works, beside one as it looks in your app:
+
+![The check in an app that only draws a view: all four tiles say Not here. Buttons is opened, to a draft with Post, Edit and Discard where it works, beside the same draft waiting in Mattermost in this app.](assets/views/pictures/check-buttons-missing-light.png#only-light){ width="640" }
+![The check in an app that only draws a view: all four tiles say Not here. Buttons is opened, to a draft with Post, Edit and Discard where it works, beside the same draft waiting in Mattermost in this app.](assets/views/pictures/check-buttons-missing-dark.png#only-dark){ width="640" }
+
+Nothing stops working where a tile says "Not here". A view does this instead:
+
+| | Where your app does it | Where it does not |
+|---|---|---|
+| **Buttons** | **Post**, **Edit** and **Discard** on a draft, **Mark read**, more of a thread, a channel opened in place | The draft waits in Mattermost for you to send, and a link opens the rest there |
+| **Pictures** | Profile pictures, custom emoji, previews of images and files | Initials, emoji names, and a file's name |
+| **Links** | A link opens in your browser | The view shows you the address, to copy |
+| **Full screen** | An image you open fills the screen | The image opens inside the view |
+
+Two things stop every view, and the check says them in a line above the tiles.
+Your app may be showing an older copy of the view: start a new session to get
+the current one. Or your app hands a view nothing to draw: your agent then
+answers in words.
+
+### Report what you found
+
+Under the tiles, **Technical details, and a report for an issue** opens
+everything the check tried, one by one, and a report. Press **Copy the report**
+and paste it into [an issue](https://github.com/vriesdemichael/mm-mcp/issues/new/choose).
+The report holds no credential, post or person, and not your server's address.
+It does name your app, its version, and the address your app shows views from.
+
+Where your app lets it, your agent reads the report too, so you can ask it what
+the check found.
 
 ## If your app shows no views
 

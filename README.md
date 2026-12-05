@@ -39,6 +39,10 @@ thread you asked to see, as an AI app that shows views shows them
 </picture>
 </p>
 
+Apps differ in what they let a view do. Ask your agent what views can do in
+yours, and mm-mcp shows you a check of buttons, pictures, links and full screen
+([how to read it](https://vriesdemichael.github.io/mm-mcp/latest/views/#see-what-your-app-lets-a-view-do)).
+
 ## Why it works the way it does
 
 - **Read-only unless you say otherwise.** The tools that post or change anything
