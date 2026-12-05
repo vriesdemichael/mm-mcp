@@ -145,6 +145,28 @@ Apps differ in what they let a view do: one shows no profile pictures, another
 no buttons. mm-mcp measures it in your own app, with a check your agent shows
 you as a view.
 
+### Why apps differ
+
+Views are new. They come from [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview),
+an addition to MCP that became official in January 2026. An app chooses whether
+to support it, and how much of it. An app that shows views still decides, one
+thing at a time, whether it passes a press in a view on to mm-mcp, hands the
+view its pictures, opens its links, and gives it the full screen. No app mm-mcp
+has been tried in does all four. What an app does changes with its releases,
+and an app can say it does a thing and still refuse when a view asks.
+
+So mm-mcp never depends on a view. Every answer also comes as text, and a view
+that lacks one thing keeps the rest and does something else in its place
+([what it does instead](#what-it-tells-you)).
+
+Two public tables say what apps support, and neither says what an app lets a
+view do, which is why there is a check:
+
+- The MCP project's [extension support matrix](https://modelcontextprotocol.io/extensions/client-matrix)
+  says which apps show views at all, yes or no.
+- [canimcp.dev](https://canimcp.dev), a table in the style of caniuse, says
+  which parts of MCP itself each app supports. It does not list views.
+
 ### When to ask for it
 
 - **A view looks poorer than the ones on this page.** Initials where pictures
@@ -247,6 +269,11 @@ the place where it waits. Send it, change it or clear it there.
 | An app without views | No | Your agent answers in words, and drafts wait in Mattermost. |
 
 VS Code and Goose are tested with every change to mm-mcp, because a machine can drive them.
+
+For an app that is not in this table, the MCP project's
+[extension support matrix](https://modelcontextprotocol.io/extensions/client-matrix)
+says whether it shows views at all, and [the check](#see-what-your-app-lets-a-view-do)
+measures what it lets one do ([why apps differ](#why-apps-differ)).
 
 ## Questions people ask
 
