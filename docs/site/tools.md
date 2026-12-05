@@ -538,6 +538,8 @@ states before it acts ([below](#how-a-write-is-checked)).
     cannot do there. Your agent calls it when you
     ask what your app can do, or why a view shows no pictures, buttons or links.
     In an app that shows no views it shows nothing, and says so.
+    [Views](views.md#see-what-your-app-lets-a-view-do) has pictures of it, and
+    how to read it.
 
 ## Good to know
 

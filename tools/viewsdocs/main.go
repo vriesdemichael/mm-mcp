@@ -6,7 +6,7 @@
 // committed, so every version of the docs shows its own release's page.
 //
 // Beside it, it writes the client check's page with what a host needs to
-// answer it, which `task docs:check-pictures` draws in each of its states.
+// answer it, which `task docs:check-pictures` draws in each of its states, and `task docs:view-pictures` in the ones the documentation shows.
 //
 //	go run ./tools/viewsdocs [-out docs/site/assets/views/page.html] [-check docs/site/assets/views/check.json]
 package main
@@ -53,7 +53,7 @@ func checkFile() []byte {
 		resources[fixture.URI] = map[string]any{"mimeType": fixture.MIMEType, "blob": base64.StdEncoding.EncodeToString(fixture.Blob)}
 	}
 	out, err := json.Marshal(map[string]any{
-		"page":      views.CheckPage(views.DocsServer, "https://chat.example.com", "dev"),
+		"page":      views.DocsCheckPage(),
 		"page_uri":  views.CheckURI,
 		"stamp":     views.Stamp(),
 		"resources": resources,

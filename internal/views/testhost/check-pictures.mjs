@@ -1,14 +1,21 @@
 // Never shipped with mm-mcp: pictures of the client check (ADR-040) in each
-// state it can be in, to look at and to pick from for the documentation.
-// `task docs:check-pictures` runs it once the check's page and the host are
-// in docs/site/assets/views. Each state below is the check in a host that
-// answers as the state says, in GitHub's light and dark colours; its frame is
+// state it can be in. Each state below is the check in a host that answers as
+// the state says, in GitHub's light and dark colours; its frame is
 // photographed once the check has finished and the presses named were made.
-// A sheet of them all, and a list of what each shows, are written beside
-// them. Nothing here is committed: the pictures go under .tmp.
+// It runs once the check's page and the host are in docs/site/assets/views.
+//
+// `task docs:check-pictures` takes every state, to look at: the pictures go
+// under .tmp with a sheet of them all and a list of what each shows, and
+// nothing of it is committed.
+//
+// `task docs:view-pictures` runs it with --docs, for the states the Views
+// page shows: those go beside the README's pictures, with a stamp of the page
+// they were made from, which lets a unit test say when they are out of date.
 //
 //   node check-pictures.mjs <checkout> [where the pictures go]
+//   node check-pictures.mjs <checkout> --docs
 
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -21,7 +28,11 @@ if (!root) {
   process.exit(2);
 }
 const assets = join(root, "docs", "site", "assets", "views");
-const out = resolve(process.argv[3] || join(root, ".tmp", "check-pictures"));
+const docs = process.argv[3] === "--docs";
+const out = docs ? join(assets, "pictures") : resolve(process.argv[3] || join(root, ".tmp", "check-pictures"));
+// The states the Views page shows, and what their files are called there.
+const DOCUMENTED = ["press-to-try", "buttons-missing"];
+const fileOf = (state, theme) => (docs ? "check-" : "") + state.name + "-" + theme + ".png";
 const WIDTH = 640;
 
 const host = readFileSync(join(assets, "host.js"), "utf8");
@@ -44,7 +55,7 @@ const found = (name, what) => "d.querySelector(\"" + tile(name) + "\").dataset.f
 const press = (selector, until) => ({ press: selector, until });
 
 // Every state: its file's name, what it shows, the host, and the presses.
-const STATES = [
+const ALL_STATES = [
   { name: "press-to-try", shows: "A host that passes everything on, before any press: buttons and pictures work, links and full screen wait to be tried.", host: everything },
   { name: "nothing-missing", shows: "The same host once a press tried each: all four work.", host: Object.assign({ grantDisplayModes: true }, everything), steps: [
     press(tile("links"), found("links", "works")),
@@ -70,6 +81,9 @@ const STATES = [
   { name: "narrow", shows: "In a narrow frame, 320 pixels, with buttons opened.", host: little, width: 320, steps: [press(tile("buttons"))] },
   { name: "outside-a-host", shows: "Opened outside an app that shows views.", alone: true },
 ];
+
+const STATES = docs ? ALL_STATES.filter((state) => DOCUMENTED.includes(state.name)) : ALL_STATES;
+if (docs && STATES.length !== DOCUMENTED.length) throw new Error("a state the documentation shows is not among the states");
 
 const shell = (colours) => "<!doctype html><html><head><meta charset='utf-8'></head><body style='margin:0;padding:20px;background:" + colours.page + "'></body></html>";
 
@@ -115,9 +129,10 @@ try {
           await tab.waitForTimeout(600);
         }
       }
-      await tab.locator("#" + state.name + " iframe").screenshot({ path: join(out, state.name + "-" + theme + ".png") });
+      await tab.locator("#" + state.name + " iframe").screenshot({ path: join(out, fileOf(state, theme)) });
     }
     await context.close();
+    if (docs) continue;
 
     // The sheet: every state, named, to take in at a glance.
     const sheet = await browser.newPage({ viewport: { width: 1400, height: 900 } });
@@ -139,6 +154,13 @@ try {
   await browser.close();
 }
 
-// What each picture shows, for whoever writes its caption.
-writeFileSync(join(out, "states.json"), JSON.stringify(STATES.map((state) => ({ name: state.name, shows: state.shows })), null, 2) + "\n");
+if (docs) {
+  // The stamp: what the pictures were made from.
+  const sha256 = (data) => createHash("sha256").update(data).digest("hex");
+  const stamp = ["check " + sha256(check.page)].concat(STATES.flatMap((state) => Object.keys(THEMES).map((theme) => "picture " + fileOf(state, theme))));
+  writeFileSync(join(out, "check-stamp.txt"), stamp.join("\n") + "\n");
+} else {
+  // What each picture shows, for whoever writes its caption.
+  writeFileSync(join(out, "states.json"), JSON.stringify(STATES.map((state) => ({ name: state.name, shows: state.shows })), null, 2) + "\n");
+}
 console.log(STATES.length + " states of the check, in light and dark, in " + out);
