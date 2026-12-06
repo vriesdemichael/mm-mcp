@@ -1230,11 +1230,21 @@ With the server registered as <code>mattermost</code>:</p>
 </code></pre></div>
 </dd>
 <dt><code>MM_MCP_MARK_AI_GENERATED</code></dt>
-<dd>Optional, <code>true</code> by default. Every post and edit the model writes carries
+<dd>
+<p>Optional, <code>true</code> by default. Every post and edit the model writes carries
 Mattermost's own marker for text written with AI, which its web app shows
 beside the post's time
 (<a href="../adr/031-a-message-is-checked-before-it-is-posted/">ADR-031</a>).
-<code>false</code> leaves it out.</dd>
+<code>false</code> leaves it out.</p>
+<p><img alt="A post marked as written with AI in Mattermost's web app: a sparkle beside the post's time, which says AI-generated under the pointer" src="../assets/mattermost/ai-generated-light.png#only-light" width="746" />
+<img alt="A post marked as written with AI in Mattermost's web app: a sparkle beside the post's time, which says AI-generated under the pointer" src="../assets/mattermost/ai-generated-dark.png#only-dark" width="746" /></p>
+<p>The second post carries the marker, the third does not, in the web app
+of Mattermost 11.11. Mattermost's API reference does not describe the
+marker; it is the post property <code>ai_generated_by</code>, holding the id of the
+user the text was written for, which
+<a href="https://github.com/mattermost/mattermost/blob/3acb3a7f684d11ccfcec4e5bd11c79f64e3eabf9/server/public/model/post.go#L108-L109">Mattermost's source</a>
+defines.</p>
+</dd>
 <dt><code>MM_MCP_POST_FROM_VIEWS</code></dt>
 <dd>Optional, <code>true</code> by default. In an AI app that shows mm-mcp's views, a post
 the model proposes with <code>propose_post</code> shows as it will be posted, with

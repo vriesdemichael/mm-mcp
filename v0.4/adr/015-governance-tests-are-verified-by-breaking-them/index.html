@@ -1046,6 +1046,8 @@
 <li><code>TestEveryParameterOfACalledOperationIsAccountedFor</code>: every parameter and body field of a called operation is set, fixed or omitted with a reason.</li>
 <li><code>TestEveryToolArgumentSetsAParameterItCalls</code>: every argument a tool takes sets a parameter it declares, shapes the answer, or is checked against a count mm-mcp makes, saying how, and every declared argument is taken.</li>
 <li><code>TestEveryDifferenceBetweenSupportedReleasesIsHandled</code>: an operation that differs on the oldest supported release is handled, said so, and listed on the releases page.</li>
+<li><code>TestTheConfirmationThresholdIsEachSupportedReleasesWebApps</code>: the member count above which mm-mcp takes Mattermost to ask before a message alerts a channel is the web app's own, at each supported release's tag (ADR-026).</li>
+<li><code>TestEveryStatementOfTheConfirmationThresholdIsTheNumber</code>: every place that writes that member count out, the <code>notifies</code> argument's description, the refusal, the tools page and ADR-031, states mm-mcp's own number.</li>
 <li><code>TestOnlyAToolWhoseEveryCallThePersonSeesCarriesAView</code>: only a tool whose every call the person should see carries an MCP Apps view (ADR-022).</li>
 <li><code>TestAViewDrawsItsDataToolsOutputUnchanged</code>: every tool a view draws from answers exactly as the data tools it reads with, in each shape it answers in.</li>
 <li><code>TestEveryToolOnlyViewsCallIsForViewsAlone</code>: a tool marked for views alone is offered only to a client that renders views, and refuses one that does not, before Mattermost is reached.</li>
@@ -1053,6 +1055,10 @@
 <li><code>TestThePageNeverSpeaksForThePerson</code>: the view page sends no message in the person's name.</li>
 <li><code>TestThePageIsOneSelfContainedDocument</code>: the view page is one document with one script, names no other host and loads nothing.</li>
 <li><code>TestThePageDeclaresEachNameOnce</code>: no two of the view page's scripts, which share one scope, declare the same name.</li>
+<li><code>TestTheClientCheckBuildsNoHTMLAndNeverSpeaksForThePerson</code>: the client check's scripts build no HTML from a string and send no message in the person's name.</li>
+<li><code>TestTheClientCheckIsOneDocumentThatReachesOnlyTheServer</code>: the client check is one document that names no host but the server's and one that never resolves.</li>
+<li><code>TestTheClientCheckDeclaresEachNameOnce</code>: no two of the client check's scripts, which share one scope, declare the same name.</li>
+<li><code>TestEveryTileOfTheClientCheckHasARecordedFallback</code>: every tile the client check draws is a thing ADR-038's table gives a fallback, under the name the tile shows.</li>
 <li><code>TestEveryWordThePageShowsIsInEnglishAndEveryEnglishWordIsShown</code>: the view page's words and the English catalog agree.</li>
 <li><code>TestEveryCatalogHasTheEnglishWords</code>: every catalog of the view page has exactly English's words, with their placeholders and plural forms.</li>
 <li><code>TestTheRepositorysRecordsLoad</code>: every decision record parses, and no two share a number.</li>
@@ -1069,6 +1075,7 @@
 <li><code>TestTheOldestSupportedReleaseIsTheESRStacks</code>: the release older than which mm-mcp warns at start is the one the ESR stack runs.</li>
 <li><code>TestNoFileHidesACharacter</code>: no file of the repository holds a character the eye cannot see or that turns the text's direction; a page or a test that needs one writes it as an escape.</li>
 <li><code>TestEveryTestTheSecurityPageNamesExists</code>: every test the security page names for a mitigation exists.</li>
+<li><code>TestEveryLinkToTheSiteNamesAPageItPublishes</code>: every address on the published site that the repository writes out is the site's root, llms.txt, or a page of the newest release, and llms.txt links by whole addresses.</li>
 </ul>
 <p>Break a governance test before adding it, and before trusting one you did not write: record what breaks it, and that you saw it fail. Add it to the list above in the same change. A guard that scans the tree also fails when it finds too little to scan, so a scan that has stopped matching cannot report perfect compliance. Do not write a test that compares a value to something derived from it.</p>
 <p>A guard that has stopped guarding still runs, still passes and still occupies the slot. A tautological one reads correctly, because its only fault is that both sides come from the same place, and that is invisible until the sabotage is run.</p>

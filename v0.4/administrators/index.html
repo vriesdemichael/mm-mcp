@@ -1410,8 +1410,9 @@ logged in to Mattermost approves it.</p>
   Users &gt; Manage roles.</li>
 </ul>
 <h2 id="what-it-costs-the-server">What it costs the server<a class="headerlink" href="#what-it-costs-the-server" title="Permanent link">&para;</a></h2>
-<p>mm-mcp sends its requests one at a time, never in parallel, and caches nothing
-between tool calls. A tool call makes a small number of API requests: about
+<p>mm-mcp sends its requests one at a time, never in parallel, and keeps nothing
+between tool calls but the pictures a view shows, for ten minutes. A tool call
+makes a small number of API requests: about
 five to read a channel; for a search, one plus one for each channel and team in
 the results; about a dozen for a post, across checking and posting. On a <code>429</code>
 response, it waits as <code>Retry-After</code> indicates, up to ten seconds and at most
@@ -1442,8 +1443,11 @@ only they have, such as scheduled posts, and those are not tested.</p>
 <p>The login is the exception. Single sign-on through SAML, Entra ID or OpenID
 Connect is a licensed feature, and mm-mcp logs in through it. The test suite
 covers the login against Team Edition's own login page in every browser it
-uses, on every system it ships for; single sign-on through a real identity
-provider has so far been tested by hand, on Windows.</p>
+uses, on every system it ships for. It also covers the trip a single sign-on
+makes, with two sites of its own in place of the server and the provider: away
+to another site and back by redirects, in a posted form, in a popup, and after
+a stay there. Single sign-on through a real identity provider has so far been
+tested by hand, on Windows.</p>
 
 
 

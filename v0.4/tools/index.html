@@ -1622,12 +1622,12 @@
 your own words; it picks the tool. Writing is off until you allow it.</p>
 
 <div class="mm-stats">
-<a class="mm-stat" href="#every-tool"><strong>48</strong> tools</a>
-<span class="mm-stat mm-stat--read"><strong>26</strong> only read</span>
+<a class="mm-stat" href="#every-tool"><strong>50</strong> tools</a>
+<span class="mm-stat mm-stat--read"><strong>28</strong> only read</span>
 <span class="mm-stat mm-stat--checked"><strong>14</strong> checked writes</span>
 <span class="mm-stat mm-stat--yours"><strong>7</strong> yours alone</span>
 <span class="mm-stat mm-stat--disk"><strong>1</strong> saves to your disk</span>
-<a class="mm-stat mm-stat--view" href="../views/"><strong>5</strong> show you a view</a>
+<a class="mm-stat mm-stat--view" href="../views/"><strong>6</strong> show you a view</a>
 </div>
 
 <div class="grid cards mm-jobs">
@@ -1662,7 +1662,7 @@ saved.</p>
 you, appears in the chat as Mattermost lays it out: names and pictures,
 Markdown, reactions and images, and what is unread where.</p>
 <p class="mm-example">“Show me the thread about last night's outage.”</p>
-<p><a class="mm-chip" href="#show"><code>show</code></a> <a class="mm-chip" href="#view_action"><code>view_action</code></a> <a class="mm-chip mm-chip--yours" href="#view_change"><code>view_change</code></a></p>
+<p><a class="mm-chip" href="#show"><code>show</code></a> <a class="mm-chip" href="#view_action"><code>view_action</code></a> <a class="mm-chip mm-chip--yours" href="#view_change"><code>view_change</code></a> <a class="mm-chip" href="#view_check"><code>view_check</code></a></p>
 </li>
 <li>
 <p><span class="twemoji lg middle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 2a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm0 2h7v5h5v11H6zm2 8v2h8v-2zm0 4v2h5v-2z"/></svg></span> <strong>Open the attachments</strong></p>
@@ -1703,7 +1703,7 @@ words, is checked.</p>
 <p>When something fails: the connection, the login, and who decides on a
 write.</p>
 <p class="mm-example">“Why can't you post?”</p>
-<p><a class="mm-chip" href="#diagnose"><code>diagnose</code></a></p>
+<p><a class="mm-chip" href="#diagnose"><code>diagnose</code></a> <a class="mm-chip" href="#check_views"><code>check_views</code></a></p>
 </li>
 </ul>
 </div>
@@ -1848,6 +1848,12 @@ and posting, changing or discarding a proposal
 (<a href="#propose_post"><code>propose_post</code></a>). Only a view calls it, on your press: an
 app that shows views keeps it from your agent, and mm-mcp offers it only to
 an app that says it shows views, once you allow writes.</dd>
+<dt id="view_check"><code>view_check</code>: Report a view's check</dt>
+<dd>What <a href="#check_views"><code>check_views</code></a> does from its view goes through this
+tool: it shows that a call from a view reaches mm-mcp, and hands over the
+report for <code>diagnose</code> to give your agent. It reaches nothing in Mattermost.
+Only a view calls it: an app that shows views keeps it from your agent, and
+mm-mcp offers it only to an app that says it shows views.</dd>
 </dl>
 <h3 id="open-the-attachments">Open the attachments<a class="headerlink" href="#open-the-attachments" title="Permanent link">&para;</a></h3>
 <dl>
@@ -2051,14 +2057,30 @@ the configuration your MCP client actually started it with: the address,
 which credential it acts with, a login <code>mm-mcp login</code> stored and whether
 <code>MM_TOKEN</code> hides it, the proxy, whether the server answers as a supported
 Mattermost, whose credential it is and whether that user belongs to a team.
-It adds what only the client shows: its name and protocol version, who
-decides on a write, and, where mm-mcp is set to ask, whether the client can
-show its question. With <code>ask_test_question</code>, it shows you a
+It adds what only the client shows: its name and protocol version, what it
+declares, who decides on a write, and, where mm-mcp is set to ask, whether
+the client can show its question. In an app that says it shows views, it
+says what has reached mm-mcp of a view's reads and calls. With
+<code>ask_test_question</code>, it shows you a
 test question and reports how it was answered: an answer within a few
 seconds came from the client itself, which then answers every question
 before a write without showing it. Each check says what it found, and a
 failed one what to do. It never returns the credential
 (<a href="../configuration/#command-line">Configuration</a>).</dd>
+<dt id="check_views"><code>check_views</code>: Check this client's views <a class="mm-view-badge" href="../views/#see-what-your-app-lets-a-view-do">view</a></dt>
+<dd>Measures what your app lets a view do, which <code>diagnose</code> cannot see from the
+server. It shows you a check, as a view, with four tiles: buttons,
+pictures, links and full screen. Each says whether your app does it, and
+opens to what a view looks like in your app where it does not. To find
+out, the check reads a picture and two files of its own and your own
+profile picture, calls a tool that changes nothing, and tries to reach
+your Mattermost server's address. When you press for it, it opens your
+Mattermost in your browser and asks your app for the full screen. It
+changes nothing in Mattermost. Your agent calls it when you
+ask what your app can do, or why a view shows no pictures, buttons or links.
+In an app that shows no views it shows nothing, and says so.
+<a href="../views/#see-what-your-app-lets-a-view-do">Views</a> has pictures of it, and
+how to read it.</dd>
 </dl>
 <h2 id="good-to-know">Good to know<a class="headerlink" href="#good-to-know" title="Permanent link">&para;</a></h2>
 <h3 id="works-the-same-everywhere">Works the same everywhere<a class="headerlink" href="#works-the-same-everywhere" title="Permanent link">&para;</a></h3>
@@ -2222,8 +2244,9 @@ custom emoji its name, except that a thread shown in Claude Code brings its
 pictures with it. The page takes the app's light or dark theme and its
 language, where mm-mcp has words for it, and English otherwise. VS Code shows
 views with its <code>chat.mcp.apps.enabled</code> setting on, and Claude Code in the Claude
-desktop app; <code>diagnose</code> says whether yours does. <a href="../views/">Views</a> shows each of
-them, live.</p>
+desktop app; <code>diagnose</code> says whether yours does, and
+<a href="#check_views"><code>check_views</code></a> what it lets a view do. <a href="../views/">Views</a> shows
+each of them, live.</p>
 <h3 id="page-sizes">Page sizes<a class="headerlink" href="#page-sizes" title="Permanent link">&para;</a></h3>
 <p>What a page holds when <code>limit</code> is not given, and the most it can hold.</p>
 <table>
@@ -2388,11 +2411,11 @@ the model read it stops the write.</p>
 <code>deletes</code>:</p>
 <div class="admonition warning">
 <p class="admonition-title">Refused</p>
-<p>delete_post did not run: it deletes 13 posts, your post in ~Town Square,
-which begins “Who is in for the release party on Friday? I'll book a table”,
-and the 12 replies in its thread, other people's included, and the call left
-the number out. Consider whether the person meant to delete all of them. If
-they did, call again with deletes: 13. If not, leave it, or ask the person</p>
+<p>delete_post did not run: it deletes 13 posts, your post in ~Town Square:
+“Who is in for the release party on Friday? I'll book a table”, and the 12
+replies in its thread, other people's included, and the call left the number
+out. Consider whether the person meant to delete all of them. If they did,
+call again with deletes: 13. If not, leave it, or ask the person</p>
 </div>
 <p>A thirteenth reply arriving before the model calls again with <code>deletes: 13</code>
 gets the same refusal, with 14.</p>
