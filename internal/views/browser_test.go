@@ -318,12 +318,16 @@ func TestTextFromMattermostIsNeverParsedAsHTML(t *testing.T) {
 }
 
 // A post shaped to make a parser backtrack, or look again and again for a
-// close, as long as Mattermost lets a post be, is drawn about as fast as
-// plain text as long: a thread of them must not freeze the view.
-func TestAMessageBuiltToBeSlowIsDrawnAsFastAsPlainText(t *testing.T) {
+// close, as long as Mattermost lets a post be, is drawn about as fast as an
+// ordinary post as long that Mattermost draws into as many elements: plain
+// text, or where the shape is made of code spans, the same code spans with
+// nothing around them. A thread of them must not freeze the view.
+func TestAMessageBuiltToBeSlowIsDrawnAsFastAsAnOrdinaryOne(t *testing.T) {
 	h := openHost(t)
 	i := h.mount(showThread(nil))
-	const longest = 16383
+	// An instance installed on Mattermost 12.0.2 or later takes 262144
+	// characters in a post; one installed before keeps 16383.
+	const longest = 262144
 	separator := string(rune(0x2028))
 	// Each ends in a word on a line of its own, which shows it was drawn.
 	fill := func(head, unit, tail string) string {
@@ -354,25 +358,32 @@ func TestAMessageBuiltToBeSlowIsDrawnAsFastAsPlainText(t *testing.T) {
 			return { Took: took, End: Boolean(markdown) && markdown.textContent.trim().endsWith("end") };`, &drawn)
 		return drawn.Took, drawn.End
 	}
-	plain, _ := draw(fill("", "plain words of a long message ", ""))
-	hostile := map[string]string{
-		"a heading padded to a line separator":   fill("# ", " ", separator),
-		"a list item padded to a line separator": fill("* ", "\t", separator),
-		"a fence padded to a line separator":     fill("~~~", "~", separator),
-		"brackets around backticks":              fill("", "[`", ""),
-		"a run of underscores":                   fill("#", "__", ""),
-		"emphasis that never closes":             fill("", " *a", ""),
-		"links that never finish":                fill("", "[a](", ""),
-		"addresses that never finish":            fill("", "(http://", ""),
-		"brackets that never close":              fill("", "[", ""),
+	plain := fill("", "plain words of a long message ", "")
+	// Brackets around backticks are a code span for every four characters,
+	// which Mattermost draws as many elements as it holds.
+	codeSpans := fill("", "x`", "")
+	ordinary := map[string]float64{}
+	for _, message := range []string{plain, codeSpans} {
+		ordinary[message], _ = draw(message)
 	}
-	for name, message := range hostile {
-		took, end := draw(message)
+	hostile := map[string]struct{ message, ordinary string }{
+		"a heading padded to a line separator":   {fill("# ", " ", separator), plain},
+		"a list item padded to a line separator": {fill("* ", "\t", separator), plain},
+		"a fence padded to a line separator":     {fill("~~~", "~", separator), plain},
+		"brackets around backticks":              {fill("", "[`", ""), codeSpans},
+		"a run of underscores":                   {fill("#", "__", ""), plain},
+		"emphasis that never closes":             {fill("", " *a", ""), plain},
+		"links that never finish":                {fill("", "[a](", ""), plain},
+		"addresses that never finish":            {fill("", "(http://", ""), plain},
+		"brackets that never close":              {fill("", "[", ""), plain},
+	}
+	for name, c := range hostile {
+		took, end := draw(c.message)
 		if !end {
 			t.Errorf("%s was not drawn to its end", name)
 		}
-		if took > 20*plain+10 {
-			t.Errorf("%s took %.1f ms to draw; plain text as long took %.1f", name, took, plain)
+		if as := ordinary[c.ordinary]; took > 20*as+10 {
+			t.Errorf("%s took %.1f ms to draw; an ordinary message as long took %.1f", name, took, as)
 		}
 	}
 }
