@@ -39,21 +39,36 @@ type readChannelInput struct {
 	pageArgs
 }
 
+// noPostAttributes is the propertyGroup parameter of every read of posts: it
+// adds a post's attributes, which need an Enterprise Advanced license; Team
+// Edition refuses it, and mm-mcp offers nothing only licensed editions have.
+var noPostAttributes = Omitted("adds the post attributes of a property group, a feature of the Enterprise Advanced license; mm-mcp offers nothing only licensed editions have")
+
+// propertyGroupReleases is how a read of posts handles the Extended Support
+// Release, whose specification has no propertyGroup.
+const propertyGroupReleases = "11.7 has no propertyGroup parameter, which the tool never sends"
+
 // channelReadUses are GetPostsForChannel, as reading a channel by post calls it.
 func channelReadUses(before, after, since, collapsed Coverage) Use {
 	return Use{
 		Operation: "GetPostsForChannel",
 		Params: map[string]Coverage{
-			"channel_id":       SetBy("channel_id"),
-			"per_page":         SetBy("limit"),
-			"before":           before,
-			"after":            after,
-			"since":            since,
-			"page":             Fixed("0", "the tool pages through a channel by post, which stays right while people post; a page number shifts with every new message"),
-			"include_deleted":  Omitted("deleted messages are not shown: their authors removed them"),
-			"type":             Omitted("filters by message type, for Mattermost's own clients; a person reads the conversation as it is"),
-			"collapsedThreads": collapsed,
+			"channel_id":               SetBy("channel_id"),
+			"per_page":                 SetBy("limit"),
+			"before":                   before,
+			"after":                    after,
+			"since":                    since,
+			"page":                     Fixed("0", "the tool pages through a channel by post, which stays right while people post; a page number shifts with every new message"),
+			"include_deleted":          Omitted("deleted messages are not shown: their authors removed them"),
+			"type":                     Omitted("filters by message type, for Mattermost's own clients; a person reads the conversation as it is"),
+			"collapsedThreads":         collapsed,
+			"collapsedThreadsExtended": Omitted("adds the people taking part in each collapsed thread, which the tool does not show"),
+			"skipFetchThreads":         Omitted("the tool reads the page's own posts, in its order; whether the answer also carries the rest of their threads changes nothing it reads"),
+			"propertyGroup":            noPostAttributes,
 		},
+		Releases: "11.7 has no propertyGroup parameter, which the tool never sends. Its getPostsForChannel in server/channels/api4/post.go " +
+			"reads collapsedThreads, collapsedThreadsExtended and skipFetchThreads as the newest release does, though its specification " +
+			"leaves them out; nothing differs in use",
 	}
 }
 
@@ -66,8 +81,7 @@ func readChannelSpec() Spec {
 				"the post they answer; read_post reads one thread whole.",
 			Annotations: readOnly("Read channel"),
 		},
-		uses([]Use{channelReadUses(SetBy("before"), SetBy("after"), SetBy("since"),
-			Undocumented("collapse_threads", "getPostsForChannel in server/channels/api4/post.go reads it on both supported releases, to leave replies out"))},
+		uses([]Use{channelReadUses(SetBy("before"), SetBy("after"), SetBy("since"), SetBy("collapse_threads"))},
 			describeUses(true)),
 		func(clientFor ClientFor) mcp.ToolHandlerFor[readChannelInput, ChannelPosts] {
 			return func(ctx context.Context, request *mcp.CallToolRequest, input readChannelInput) (*mcp.CallToolResult, ChannelPosts, error) {
@@ -352,7 +366,9 @@ func readPostUses() []Use {
 			Params: map[string]Coverage{
 				"post_id":         SetBy("post_id"),
 				"include_deleted": Omitted("a deleted post is gone for the person too"),
+				"propertyGroup":   noPostAttributes,
 			},
+			Releases: propertyGroupReleases,
 		},
 	}, threadPageUses())
 }
@@ -374,7 +390,9 @@ func threadPageUses() []Use {
 				"collapsedThreads":         Omitted("collapsed threads change how a channel lists replies, not what a thread holds"),
 				"collapsedThreadsExtended": Omitted("collapsed threads change how a channel lists replies, not what a thread holds"),
 				"updatesOnly":              Omitted("a sync for clients that already hold the thread"),
+				"propertyGroup":            noPostAttributes,
 			},
+			Releases: propertyGroupReleases,
 		},
 	}, describeUses(true))
 }
@@ -786,7 +804,7 @@ func readUnreadUses() []Use {
 	return uses([]Use{
 		channelReadUses(SetBy("cursor"), SetBy("cursor"),
 			Fixed("when the person last read the channel", "the unread posts are those written since; Mattermost's read around the last unread post leaves out the posts written in the first unread one's millisecond"),
-			Undocumented("", "getPostsForChannel in server/channels/api4/post.go reads it; Mattermost's client sends it false, keeping replies among the posts")),
+			Fixed("false", "replies are unread too, so they stay among the posts, as Mattermost's client asks for them")),
 		{
 			Operation: "GetChannelMember",
 			Params: map[string]Coverage{

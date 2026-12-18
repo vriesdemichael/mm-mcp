@@ -138,7 +138,9 @@ func typingSpec() Spec {
 				Params: map[string]Coverage{
 					"post_id":         SetBy("root_id"),
 					"include_deleted": Omitted("a deleted post has no thread to reply in"),
+					"propertyGroup":   noPostAttributes,
 				},
+				Releases: propertyGroupReleases,
 			},
 			{
 				Operation: "GetUser",
@@ -221,7 +223,9 @@ func followThreadSpec() Spec {
 				Params: map[string]Coverage{
 					"post_id":         SetBy("post_id"),
 					"include_deleted": Omitted("a deleted post's thread is gone"),
+					"propertyGroup":   noPostAttributes,
 				},
+				Releases: propertyGroupReleases,
 			},
 			{
 				Operation: "GetChannel",
@@ -319,7 +323,9 @@ func savePostSpec() Spec {
 				Params: map[string]Coverage{
 					"post_id":         SetBy("post_id"),
 					"include_deleted": Omitted("a deleted post cannot be saved"),
+					"propertyGroup":   noPostAttributes,
 				},
+				Releases: propertyGroupReleases,
 			},
 			{
 				Operation: "GetUser",
@@ -411,7 +417,9 @@ func setPostReminderSpec() Spec {
 				Params: map[string]Coverage{
 					"post_id":         SetBy("post_id"),
 					"include_deleted": Omitted("a deleted post is nothing to be reminded of"),
+					"propertyGroup":   noPostAttributes,
 				},
+				Releases: propertyGroupReleases,
 			},
 			{
 				Operation: "GetUser",

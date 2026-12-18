@@ -9,7 +9,7 @@ its support.
 | | Release | Tested with |
 |---|---|---|
 | Extended Support Release | 11.7 | 11.7.11, Team Edition |
-| Newest release | 11.11 | 11.11.1, Team Edition |
+| Newest release | 12.2 | 12.2.1, Team Edition |
 
 The live suite runs against both ends on every change, and against the newest
 patch of every minor release between them once a week. An older release may
@@ -32,6 +32,10 @@ release's own route table and specification
 | Operation | Tool | On the Extended Support Release |
 |---|---|---|
 | `CreatePost` | `create_post`, `dm`, `group_message` | No `silent` parameter, which the tool never sends. Nothing differs in use. |
+| `CreateChannel` | `create_channel` | No `property_values` field, which sets a channel's attributes on a licensed edition and which the tool never sends. Nothing differs in use. |
+| `GetPost` | `read_post`, `show`, `create_post`, `update_post`, `delete_post`, `add_reaction`, `remove_reaction`, `pin_post`, `typing`, `follow_thread`, `save_post`, `set_post_reminder`, `propose_post`, `delete_draft` | No `propertyGroup` parameter, which adds a post's attributes on a licensed edition and which the tools never send. Nothing differs in use. |
+| `GetPostThread` | `read_post`, `show`, `view_action` | No `propertyGroup` parameter, which the tools never send. Nothing differs in use. |
+| `GetPostsForChannel` | `read_channel`, `read_unread`, `view_action` | No `propertyGroup` parameter, which the tools never send. 11.7 reads `collapsedThreads`, `collapsedThreadsExtended` and `skipFetchThreads` too, as its code shows, though its specification leaves them out. Nothing differs in use. |
 | `DeleteDraft` | `delete_draft` | Served, as 11.7's router shows, but missing from its specification. Nothing differs in use. |
 | `DeleteDraftForThread` | `delete_draft` | Served, as 11.7's router shows, but missing from its specification. Nothing differs in use. |
 | `GetDrafts` | `propose_post`, `list_drafts`, `delete_draft` | Served, as 11.7's router shows, but missing from its specification. Nothing differs in use. |

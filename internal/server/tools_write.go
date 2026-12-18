@@ -218,7 +218,9 @@ func postContextUses() []Use {
 			Params: map[string]Coverage{
 				"post_id":         SetBy("post_id"),
 				"include_deleted": Omitted("a deleted post is gone for the person too; nothing is done to it"),
+				"propertyGroup":   noPostAttributes,
 			},
+			Releases: propertyGroupReleases,
 		},
 		{
 			Operation: "GetChannel",
@@ -575,7 +577,9 @@ func createPostSpec() Spec {
 				Params: map[string]Coverage{
 					"post_id":         SetBy("root_id"),
 					"include_deleted": Omitted("a deleted post has no thread to reply in"),
+					"propertyGroup":   noPostAttributes,
 				},
+				Releases: propertyGroupReleases,
 			},
 		}, impactUses()...),
 		SetBy("channel_id"), SetBy("root_id"), true,
