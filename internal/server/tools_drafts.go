@@ -62,7 +62,9 @@ func draftsUses() []Use {
 			Params: map[string]Coverage{
 				"post_id":         SetBy("root_id"),
 				"include_deleted": Omitted("a deleted post has no thread to reply in"),
+				"propertyGroup":   noPostAttributes,
 			},
+			Releases: propertyGroupReleases,
 		},
 		{Operation: "GetChannel", Params: map[string]Coverage{"channel_id": SetBy("channel_id")}},
 		{

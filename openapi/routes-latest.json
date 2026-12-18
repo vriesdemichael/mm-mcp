@@ -1,6 +1,11 @@
 {
- "release": "11.11.1",
+ "release": "12.2.1",
  "routes": [
+  {
+   "method": "POST",
+   "path": "/api/v4/access_control/decisions/actions/search",
+   "handler": "searchAccessControlDecisionActions"
+  },
   {
    "method": "PUT",
    "path": "/api/v4/access_control_policies",
@@ -502,16 +507,6 @@
    "handler": "getCloudCustomer"
   },
   {
-   "method": "PUT",
-   "path": "/api/v4/cloud/customer",
-   "handler": "updateCloudCustomer"
-  },
-  {
-   "method": "PUT",
-   "path": "/api/v4/cloud/customer/address",
-   "handler": "updateCloudCustomerAddress"
-  },
-  {
    "method": "GET",
    "path": "/api/v4/cloud/installation",
    "handler": "getInstallation"
@@ -535,16 +530,6 @@
    "method": "GET",
    "path": "/api/v4/cloud/subscription",
    "handler": "getSubscription"
-  },
-  {
-   "method": "GET",
-   "path": "/api/v4/cloud/subscription/invoices",
-   "handler": "getInvoicesForSubscription"
-  },
-  {
-   "method": "GET",
-   "path": "/api/v4/cloud/subscription/invoices/{invoice_id}/pdf",
-   "handler": "getSubscriptionInvoicePDF"
   },
   {
    "method": "POST",
@@ -837,6 +822,16 @@
    "handler": "databaseRecycle"
   },
   {
+   "method": "GET",
+   "path": "/api/v4/delivery_tracking/config",
+   "handler": "getDeliveryTrackingConfig"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v4/delivery_tracking/config",
+   "handler": "updateDeliveryTrackingConfig"
+  },
+  {
    "method": "POST",
    "path": "/api/v4/drafts",
    "handler": "upsertDraft"
@@ -900,6 +895,21 @@
    "method": "GET",
    "path": "/api/v4/emoji/{emoji_id}/image",
    "handler": "getEmojiImage"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v4/ephemeral_mode/cleanup",
+   "handler": "logCleanup"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v4/ephemeral_mode/purge",
+   "handler": "logOfflinePurge"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v4/ephemeral_mode/wipe",
+   "handler": "logSessionWipe"
   },
   {
    "method": "GET",
@@ -1048,6 +1058,21 @@
   },
   {
    "method": "GET",
+   "path": "/api/v4/health/findings",
+   "handler": "getHealthFindings"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v4/health/findings/{fingerprint}}/mute",
+   "handler": "unmuteHealthFinding"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v4/health/findings/{fingerprint}}/mute",
+   "handler": "muteHealthFinding"
+  },
+  {
+   "method": "GET",
    "path": "/api/v4/hooks/incoming",
    "handler": "getIncomingHooks"
   },
@@ -1100,11 +1125,6 @@
    "method": "POST",
    "path": "/api/v4/hooks/outgoing/{hook_id}/regen_token",
    "handler": "regenOutgoingHookToken"
-  },
-  {
-   "method": "GET",
-   "path": "/api/v4/hosted_customer/signup_available",
-   "handler": "handleSignupAvailable"
   },
   {
    "method": "GET",
@@ -1568,6 +1588,11 @@
   },
   {
    "method": "POST",
+   "path": "/api/v4/properties/groups/access_control/attributes/search",
+   "handler": "searchGlobalAttributeListing"
+  },
+  {
+   "method": "POST",
    "path": "/api/v4/properties/groups/{group_name}/fields/search",
    "handler": "searchPropertyFields"
   },
@@ -1592,6 +1617,11 @@
    "handler": "createPropertyField"
   },
   {
+   "method": "GET",
+   "path": "/api/v4/properties/groups/{group_name}/{object_type}/fields/missing_values/summary",
+   "handler": "getPropertyFieldsComplianceSummary"
+  },
+  {
    "method": "DELETE",
    "path": "/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}",
    "handler": "deletePropertyField"
@@ -1600,6 +1630,41 @@
    "method": "PATCH",
    "path": "/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}",
    "handler": "patchPropertyField"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/missing_values",
+   "handler": "getPropertyFieldMissingValues"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/missing_values/notify",
+   "handler": "notifyPropertyFieldMissingValues"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/missing_values/summary",
+   "handler": "getPropertyFieldComplianceSummary"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/options",
+   "handler": "deletePropertyFieldOptions"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/options",
+   "handler": "getPropertyFieldOptions"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/options",
+   "handler": "patchPropertyFieldOptions"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/options",
+   "handler": "createPropertyFieldOptions"
   },
   {
    "method": "GET",
@@ -2163,11 +2228,6 @@
   },
   {
    "method": "POST",
-   "path": "/api/v4/teams/{team_id}/import",
-   "handler": "importTeam"
-  },
-  {
-   "method": "POST",
    "path": "/api/v4/teams/{team_id}/invite-guests/email",
    "handler": "inviteGuestsToChannels"
   },
@@ -2305,21 +2365,6 @@
    "method": "POST",
    "path": "/api/v4/uploads/{upload_id}",
    "handler": "uploadData"
-  },
-  {
-   "method": "GET",
-   "path": "/api/v4/usage/posts",
-   "handler": "getPostsUsage"
-  },
-  {
-   "method": "GET",
-   "path": "/api/v4/usage/storage",
-   "handler": "getStorageUsage"
-  },
-  {
-   "method": "GET",
-   "path": "/api/v4/usage/teams",
-   "handler": "getTeamsUsage"
   },
   {
    "method": "GET",
