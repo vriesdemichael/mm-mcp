@@ -12,9 +12,18 @@
 // large server's tools in groups, as VS Code does, offers a tool for each
 // group whose description lists the tools in it: the model opens the group
 // that holds the tool first, and calls the tool once it is offered, as a model
-// that reads the description would. A tool's result is answered with the text
-// Done. A request that offers no tool, as when a client asks
-// its model to name the conversation, is answered with Untitled. Anything
+// that reads the description would. A client that defers the tools, as
+// VS Code's agent host does at 1.151, offers a tool that searches for them
+// instead: the model searches for the tool by its name first, as its reminder
+// asks a model to. While that agent host has not connected mm-mcp yet, as at
+// a chat's first message, its reminder names a tool that connects it, whose
+// description says the server is not available: the model searches for that
+// tool by its name and calls it first, as a model that reads the description
+// would, since a call made before VS Code is connected draws no view. A
+// client may add messages of its own after the person's, in the person's
+// name, as that agent host does. A tool's result is answered with the text
+// Done. A request that offers no tool, as when a client asks its model to
+// name the conversation, is answered with Untitled. Anything
 // else is answered with the script itself.
 //
 // Every request is kept, with the tools it offered, so a test can see what a
@@ -26,6 +35,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -78,10 +89,10 @@ type Request struct {
 type Model struct {
 	mu       sync.Mutex
 	requests []Request
-	// opened is the group the model last opened, while it waits to call the
-	// tool it opened the group for.
-	opened string
-	ids    atomic.Int64
+	// reached is what the model called in this turn to reach the tool the
+	// script names: a group it opened, a search, a server it connected.
+	reached []string
+	ids     atomic.Int64
 }
 
 // Requests is every request so far, oldest first.
@@ -146,10 +157,11 @@ func (m *Model) complete(w http.ResponseWriter, r *http.Request) {
 	}
 	said := lastSaid(request.Messages)
 	m.mu.Lock()
-	name, arguments, text := answer(request.Messages, offered, m.opened)
-	m.opened = ""
-	if strings.HasPrefix(name, groupPrefix) {
-		m.opened = name
+	name, arguments, text := answer(request.Messages, offered, m.reached)
+	if reaches(name) {
+		m.reached = append(m.reached, stepOf(name, arguments))
+	} else {
+		m.reached = nil
 	}
 	m.requests = append(m.requests, Request{Tools: names, Said: said, Answer: name})
 	m.mu.Unlock()
@@ -161,36 +173,81 @@ func (m *Model) complete(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, m.completion(id, name, arguments, text))
 }
 
+// scriptPrefix starts a script in what the person says.
+const scriptPrefix = "SCRIPT "
+
 // groupPrefix starts the name of a tool that opens a group of tools.
 const groupPrefix = "activate_"
 
+// searchTool is the tool a client offers in place of the tools it defers, as
+// VS Code's agent host does at 1.151 with every server's: searched for a
+// tool by its name, the client offers that tool from the next request on.
+const searchTool = "tool_search_tool"
+
+// routePrefix starts the name of the tool VS Code's agent host has, at 1.151,
+// for mm-mcp while it is not connected to it yet, as at a chat's first
+// message: its reminder names it among the tools it defers, and its
+// description says the server is not available, and that calling it starts
+// or connects to the server and finds its tools.
+const routePrefix = "mcp_route_" + Server + "_"
+
+// routeName finds the name of that tool in what the client says.
+var routeName = regexp.MustCompile(regexp.QuoteMeta(routePrefix) + `\w+`)
+
+// reaches reports whether a call is one the model makes to reach a tool.
+func reaches(name string) bool {
+	return strings.HasPrefix(name, groupPrefix) || Bare(name) == searchTool || strings.HasPrefix(name, routePrefix)
+}
+
+// stepOf is how a call made to reach a tool is kept: a search with what it
+// searched for, so that one for mm-mcp's connection and one for the tool are
+// told apart.
+func stepOf(name, arguments string) string {
+	if Bare(name) != searchTool {
+		return name
+	}
+	var search struct {
+		Query string `json:"query"`
+	}
+	_ = json.Unmarshal([]byte(arguments), &search)
+	return name + " " + search.Query
+}
+
+// searchFor is the call of the search tool that looks for name.
+func searchFor(search, name string) (string, string, string) {
+	query, _ := json.Marshal(map[string]string{"query": name})
+	return search, string(query), ""
+}
+
 // answer is the script: a tool's result is answered with Done, and "SCRIPT
 // <tool> <json>" in the last thing the person said with a call of the offered
-// tool <tool>, or of the group that holds it. After opened, a group's result
-// is answered with the call the group was opened for. name is empty when the
-// answer is text.
-func answer(messages []message, offered []offeredTool, opened string) (name, arguments, text string) {
+// tool <tool>, or of the group that holds it, or else of the search for it.
+// Where the client has a tool that connects mm-mcp, the model finds it by its
+// name and calls it before all that. After reached, the result of each of
+// those is answered with the next, and then the call they were made for. name
+// is empty when the answer is text.
+func answer(messages []message, offered []offeredTool, reached []string) (name, arguments, text string) {
 	if len(messages) == 0 {
 		return "", "", "There is nothing to answer."
 	}
-	if messages[len(messages)-1].Role == "tool" && opened == "" {
+	if messages[len(messages)-1].Role == "tool" && len(reached) == 0 {
 		return "", "", Done
 	}
 	if len(offered) == 0 {
 		return "", "", Untitled
 	}
 	said := lastSaid(messages)
-	at := strings.Index(said, "SCRIPT ")
+	at := strings.Index(said, scriptPrefix)
 	if at < 0 {
 		return "", "", `Say SCRIPT <tool> <json arguments>, and the scripted model calls that tool.`
 	}
-	fields := strings.Fields(said[at+len("SCRIPT "):])
+	fields := strings.Fields(said[at+len(scriptPrefix):])
 	if len(fields) == 0 {
 		return "", "", "SCRIPT names no tool."
 	}
 	wanted := fields[0]
 	arguments = "{}"
-	rest := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(said[at+len("SCRIPT "):]), wanted))
+	rest := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(said[at+len(scriptPrefix):]), wanted))
 	if rest != "" {
 		// One JSON value: a client may add its own context after it.
 		var value json.RawMessage
@@ -199,15 +256,31 @@ func answer(messages []message, offered []offeredTool, opened string) (name, arg
 		}
 		arguments = string(value)
 	}
+	search := ""
+	for _, tool := range offered {
+		if Bare(tool.Name) == searchTool {
+			search = tool.Name
+		}
+		if strings.HasPrefix(tool.Name, routePrefix) && !slices.Contains(reached, tool.Name) {
+			return tool.Name, "{}", ""
+		}
+	}
+	if route := routeName.FindString(saidSince(messages)); route != "" && search != "" &&
+		!slices.Contains(reached, route) && !slices.Contains(reached, search+" "+route) {
+		return searchFor(search, route)
+	}
 	for _, tool := range offered {
 		if Bare(tool.Name) == wanted {
 			return tool.Name, arguments, ""
 		}
 	}
 	for _, tool := range offered {
-		if strings.HasPrefix(tool.Name, groupPrefix) && tool.Name != opened && holds(tool.Description, wanted) {
+		if strings.HasPrefix(tool.Name, groupPrefix) && !slices.Contains(reached, tool.Name) && holds(tool.Description, wanted) {
 			return tool.Name, "{}", ""
 		}
+	}
+	if search != "" && !slices.Contains(reached, search+" "+wanted) {
+		return searchFor(search, wanted)
 	}
 	names := make([]string, len(offered))
 	for i, tool := range offered {
@@ -216,14 +289,41 @@ func answer(messages []message, offered []offeredTool, opened string) (name, arg
 	return "", "", fmt.Sprintf("no tool offered is %s; offered: %s", wanted, strings.Join(names, ", "))
 }
 
-// lastSaid is the last message the person sent, as text.
-func lastSaid(messages []message) string {
+// saidSince is all that was said in the person's name since the model last
+// answered in words: the person's message and what the client added to it.
+func saidSince(messages []message) string {
+	var said []string
 	for i := len(messages) - 1; i >= 0; i-- {
+		content := text(messages[i].Content)
+		if messages[i].Role == "assistant" && content != "" {
+			break
+		}
 		if messages[i].Role == "user" {
-			return text(messages[i].Content)
+			said = append(said, content)
 		}
 	}
-	return ""
+	return strings.Join(said, "\n")
+}
+
+// lastSaid is the last message the person sent, as text. A client may send
+// its own after it, in the person's name, as VS Code's agent host does with a
+// reminder of the tools it defers: so it is the last that holds a script since
+// the model last answered in words, and otherwise the last.
+func lastSaid(messages []message) string {
+	last := ""
+	for i := len(messages) - 1; i >= 0; i-- {
+		said := text(messages[i].Content)
+		switch {
+		case messages[i].Role == "assistant" && said != "":
+			return last
+		case messages[i].Role != "user":
+		case strings.Contains(said, scriptPrefix):
+			return said
+		case last == "":
+			last = said
+		}
+	}
+	return last
 }
 
 // text is a message's content as text, whether it is a string or parts.

@@ -367,8 +367,9 @@ func (c *clientRun) send(message string, args map[string]any) {
 
 // approving is how a send goes in a client: VS Code asks the person before each
 // call of its model's, a tool that only reads included, now that its agent
-// host runs the chat, as seen at 1.149; Goose, in its default mode, before
-// none.
+// host runs the chat, as seen at 1.149 and 1.151, though not before its own
+// steps at 1.151, the search for a tool it defers and its connecting mm-mcp;
+// Goose, in its default mode, before none.
 func approving(client string) map[string]any {
 	return map[string]any{"approve": client == testclients.VSCode}
 }
@@ -400,6 +401,13 @@ func (c *clientRun) keep() {
 	// What the client put in front of the model, request by request.
 	if requests, err := json.MarshalIndent(c.model.Requests(), "", "  "); err == nil {
 		_ = os.WriteFile(filepath.Join(dir, "model-requests.json"), requests, 0o600)
+	}
+	// VS Code's agent host's log, which says when it started and stopped each
+	// chat's servers, and which tools the model called.
+	if logs, _ := filepath.Glob(filepath.Join(c.home, "vscode", "logs", "*", "agenthost.log")); len(logs) > 0 {
+		if content, err := os.ReadFile(logs[len(logs)-1]); err == nil { //nolint:gosec // the test's own client's log
+			_ = os.WriteFile(filepath.Join(dir, "agenthost.log"), content, 0o600)
+		}
 	}
 	c.t.Logf("kept a screenshot, the logs and the model's requests in %s", dir)
 }
