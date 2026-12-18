@@ -4,6 +4,7 @@ package live
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -143,6 +144,21 @@ func TestAMessageToEveryoneSaysHowManyItReachesAndADeactivatedMentionIsNoted(t *
 		"@"+gone.Username+" is deactivated")
 }
 
+// longestMessage is the most characters a post on the instance may hold, by
+// the MaxPostSize it tells its clients. It follows the instance's posts table,
+// not its release: 16383 where the table was made before Mattermost 12.0.2,
+// 262144 where it was made since, and an upgrade keeps the limit it had.
+func longestMessage(t *testing.T, admin *model.Client4) int {
+	t.Helper()
+	config, _, err := admin.GetClientConfig(t.Context(), "")
+	check(t, err)
+	size, err := strconv.Atoi(config["MaxPostSize"])
+	if err != nil || size <= 0 {
+		t.Fatalf("the instance tells its clients no MaxPostSize: %q", config["MaxPostSize"])
+	}
+	return size
+}
+
 func TestAMessageLongerThanTheServerTakesIsRefusedWithItsLength(t *testing.T) {
 	t.Parallel()
 	admin := admin(t)
@@ -150,12 +166,13 @@ func TestAMessageLongerThanTheServerTakesIsRefusedWithItsLength(t *testing.T) {
 	team := seedTeam(t, admin, user)
 	channel := seedChannel(t, admin, team, user)
 	session, questions := writingSession(t, admin, user, accept)
+	longest := longestMessage(t, admin)
 
 	result := callTool(t, session, &mcp.CallToolParams{Name: "create_post", Arguments: map[string]any{
-		"channel_id": channel.Id, "message": strings.Repeat("é", 16384),
+		"channel_id": channel.Id, "message": strings.Repeat("é", longest+1),
 	}})
-	if !result.IsError || !strings.Contains(errorText(result), "16384 characters") || !strings.Contains(errorText(result), "16383") {
-		t.Fatalf("got %s; want the length and the limit", errorText(result))
+	if !result.IsError || !strings.Contains(errorText(result), strconv.Itoa(longest+1)+" characters") || !strings.Contains(errorText(result), strconv.Itoa(longest)) {
+		t.Fatalf("got %s; want the length, %d characters, and the limit, %d", errorText(result), longest+1, longest)
 	}
 	noQuestions(t, questions)
 }
@@ -174,7 +191,8 @@ func TestAMessageIsCheckedWhenNobodyIsAsked(t *testing.T) {
 		URL: liveURL, Token: personalAccessToken(t, admin, user.Id).Token, AllowWrites: true,
 	}, nil)
 	nobody := "ping @" + uniqueName("nobody")
-	tooLong := strings.Repeat("é", 16384)
+	longest := longestMessage(t, admin)
+	tooLong, itsLength := strings.Repeat("é", longest+1), strconv.Itoa(longest+1)+" characters"
 
 	for _, c := range []struct {
 		call *mcp.CallToolParams
@@ -182,8 +200,8 @@ func TestAMessageIsCheckedWhenNobodyIsAsked(t *testing.T) {
 	}{
 		{&mcp.CallToolParams{Name: "create_post", Arguments: map[string]any{"channel_id": channel.Id, "message": nobody}}, "nobody is called"},
 		{&mcp.CallToolParams{Name: "dm", Arguments: map[string]any{"username": other.Username, "message": nobody}}, "nobody is called"},
-		{&mcp.CallToolParams{Name: "group_message", Arguments: map[string]any{"usernames": []string{other.Username, third.Username}, "message": tooLong}}, "16384 characters"},
-		{&mcp.CallToolParams{Name: "update_post", Arguments: map[string]any{"post_id": mine.Id, "message": tooLong}}, "16384 characters"},
+		{&mcp.CallToolParams{Name: "group_message", Arguments: map[string]any{"usernames": []string{other.Username, third.Username}, "message": tooLong}}, itsLength},
+		{&mcp.CallToolParams{Name: "update_post", Arguments: map[string]any{"post_id": mine.Id, "message": tooLong}}, itsLength},
 	} {
 		if result := callTool(t, session, c.call); !result.IsError || !strings.Contains(errorText(result), c.says) {
 			t.Errorf("%s: got %q; want it refused, saying %q", c.call.Name, errorText(result), c.says)

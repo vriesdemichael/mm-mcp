@@ -304,7 +304,7 @@ func TestWhatAProposalOrAPressCannotReachIsRefused(t *testing.T) {
 		says      string
 	}{
 		{map[string]any{"action": "edit", "channel_id": channel.Id, "shown": "x", "message": "  "}, "would be empty"},
-		{map[string]any{"action": "edit", "channel_id": channel.Id, "shown": "x", "message": strings.Repeat("x", 16384)}, "characters"},
+		{map[string]any{"action": "edit", "channel_id": channel.Id, "shown": "x", "message": strings.Repeat("x", longestMessage(t, admin)+1)}, "characters"},
 		{map[string]any{"action": "replace", "channel_id": channel.Id, "shown": "x", "message": "/kick @someone"}, "slash command"},
 	} {
 		refusedSaying(t, session, "view_change", c.arguments, c.says)
