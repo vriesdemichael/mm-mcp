@@ -132,6 +132,23 @@ const clients = {
     async ready(page) {
       await until("Goose's chat input", async () => chatInput(page).isVisible());
     },
+    // answered tells, before a message is sent, whether the model has since
+    // answered it: with one Done more than the chat shows now, or one after
+    // the message sent.
+    async answered(page) {
+      const shown = await chatText(page);
+      const before = count(shown, "Done.");
+      const tail = args.message.slice(-24);
+      const after = (text) => {
+        const at = text.lastIndexOf(tail);
+        return at >= 0 && text.indexOf("Done.", at) > at;
+      };
+      const answeredBefore = after(shown);
+      return async () => {
+        const text = await chatText(page);
+        return count(text, "Done.") > before || (!answeredBefore && after(text));
+      };
+    },
     async type(page, message) {
       const input = chatInput(page);
       await input.fill(message);
@@ -174,6 +191,19 @@ const clients = {
       }, 500);
       await pickModel(page);
       await startServer(page);
+    },
+    // answered tells, before a message is sent, whether the model has since
+    // answered it. VS Code keeps only the turns in sight in the page, and
+    // drops one scrolled out of sight with its Done, so a count of them can
+    // stand still as an answer comes: at 1.151 a turn with a view is taller
+    // than a 1440 by 900 window holds two of. It numbers each row of the
+    // chat, a message and an answer each a row of its own: the answer is a
+    // row numbered past the last one before the message, that holds Done.
+    async answered(page) {
+      const rows = () => page.evaluate(() => [...document.querySelectorAll(".interactive-list .monaco-list-row")]
+        .map((row) => ({ index: Number(row.getAttribute("data-index")), text: row.innerText })));
+      const last = Math.max(-1, ...(await rows()).map((row) => row.index));
+      return async () => (await rows()).some((row) => row.index > last && row.text.includes("Done."));
     },
     // type replaces whatever the input holds with message, inserted whole, so
     // the editor closes no bracket or quote of its own.
@@ -291,18 +321,10 @@ const commands = {
   },
 
   // send types a message, and waits for the model's answer to the tool's
-  // result, the scripted model's Done: one more than the chat showed, or one
-  // after the message sent. VS Code drops a turn scrolled out of sight from
-  // the page, and the Done before it with it.
+  // result, the scripted model's Done, as the client tells it apart from the
+  // answers before it.
   async send(page) {
-    const shown = await chatText(page);
-    const before = count(shown, "Done.");
-    const tail = args.message.slice(-24);
-    const answered = (text) => {
-      const at = text.lastIndexOf(tail);
-      return at >= 0 && text.indexOf("Done.", at) > at;
-    };
-    const answeredBefore = answered(shown);
+    const answered = await clients[args.client].answered(page);
     await clients[args.client].type(page, args.message);
     if (args.approve) {
       // Goose and VS Code ask with Allow Once, VS Code before 1.146 with
@@ -319,10 +341,7 @@ const commands = {
       }
       await allow.click();
     }
-    await until("the model's Done after the tool answered", async () => {
-      const text = await chatText(page);
-      return count(text, "Done.") > before || (!answeredBefore && answered(text));
-    });
+    await until("the model's Done after the tool answered", answered);
     return {};
   },
 
