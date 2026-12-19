@@ -8,7 +8,7 @@ its support.
 
 | | Release | Tested with |
 |---|---|---|
-| Extended Support Release | 11.7 | 11.7.11, Team Edition |
+| Extended Support Release | 11.7 | 11.7.16, Team Edition |
 | Newest release | 12.2 | 12.2.1, Team Edition |
 
 The live suite runs against both ends on every change, and against the newest
