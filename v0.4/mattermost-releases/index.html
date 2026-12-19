@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -31,10 +31,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1131,12 +1131,12 @@ its support.</p>
 <tr>
 <td>Extended Support Release</td>
 <td>11.7</td>
-<td>11.7.11, Team Edition</td>
+<td>11.7.16, Team Edition</td>
 </tr>
 <tr>
 <td>Newest release</td>
-<td>11.11</td>
-<td>11.11.1, Team Edition</td>
+<td>12.2</td>
+<td>12.2.1, Team Edition</td>
 </tr>
 </tbody>
 </table>
@@ -1167,6 +1167,26 @@ release's own route table and specification
 <td><code>CreatePost</code></td>
 <td><code>create_post</code>, <code>dm</code>, <code>group_message</code></td>
 <td>No <code>silent</code> parameter, which the tool never sends. Nothing differs in use.</td>
+</tr>
+<tr>
+<td><code>CreateChannel</code></td>
+<td><code>create_channel</code></td>
+<td>No <code>property_values</code> field, which sets a channel's attributes on a licensed edition and which the tool never sends. Nothing differs in use.</td>
+</tr>
+<tr>
+<td><code>GetPost</code></td>
+<td><code>read_post</code>, <code>show</code>, <code>create_post</code>, <code>update_post</code>, <code>delete_post</code>, <code>add_reaction</code>, <code>remove_reaction</code>, <code>pin_post</code>, <code>typing</code>, <code>follow_thread</code>, <code>save_post</code>, <code>set_post_reminder</code>, <code>propose_post</code>, <code>delete_draft</code></td>
+<td>No <code>propertyGroup</code> parameter, which adds a post's attributes on a licensed edition and which the tools never send. Nothing differs in use.</td>
+</tr>
+<tr>
+<td><code>GetPostThread</code></td>
+<td><code>read_post</code>, <code>show</code>, <code>view_action</code></td>
+<td>No <code>propertyGroup</code> parameter, which the tools never send. Nothing differs in use.</td>
+</tr>
+<tr>
+<td><code>GetPostsForChannel</code></td>
+<td><code>read_channel</code>, <code>read_unread</code>, <code>view_action</code></td>
+<td>No <code>propertyGroup</code> parameter, which the tools never send. 11.7 reads <code>collapsedThreads</code>, <code>collapsedThreadsExtended</code> and <code>skipFetchThreads</code> too, as its code shows, though its specification leaves them out. Nothing differs in use.</td>
 </tr>
 <tr>
 <td><code>DeleteDraft</code></td>
@@ -1335,10 +1355,10 @@ own apps do.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.top", "navigation.tracking", "navigation.sections", "navigation.indexes", "navigation.footer", "toc.follow", "content.code.copy", "content.tabs.link", "search.suggest", "search.highlight"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.top", "navigation.tracking", "navigation.sections", "navigation.indexes", "navigation.footer", "toc.follow", "content.code.copy", "content.tabs.link", "search.suggest", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../assets/views/demo.js"></script>
       

@@ -1521,6 +1521,13 @@ function markdownInline(text, context, depth, inLink) {
     } else if (ch === ":" && (i === 0 || !MD_NAME_CHAR.test(text[i - 1]))) {
       found = emojiName(text, i);
     }
+    // What a mark leaves as text joins the text around it: a message of
+    // marks that close nothing is one run of text, not a node for each mark.
+    if (found && typeof found.node === "string") {
+      buffer += found.node;
+      i = found.end;
+      continue;
+    }
     if (found) {
       flush();
       out.push(found.node);
