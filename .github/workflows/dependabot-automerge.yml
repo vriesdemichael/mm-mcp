@@ -1,5 +1,17 @@
 name: "Dependabot Auto Merge"
 
+# Dependabot's minor and patch updates merge themselves once CI passes
+# (ADR-012). The merge is made with the retarget App's token, not GITHUB_TOKEN.
+# A rebase merge writes new commits, and an update to GitHub Actions rebased
+# onto a next that another update has changed carries a workflow file nobody
+# has pushed; GitHub refuses that to a token without Workflows: write, which
+# GITHUB_TOKEN cannot be given. For the merge the App needs Contents, Pull
+# requests and Workflows: read and write. This run's actor is Dependabot, so the
+# App's private key is kept under one name both as an Actions secret and as a
+# Dependabot secret.
+#
+# A workflow_run workflow runs the copy on the default branch, main, so a
+# change here takes effect when next is promoted.
 "on":
   workflow_run:
     workflows:
@@ -8,7 +20,7 @@ name: "Dependabot Auto Merge"
       - completed
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: write
 
 jobs:
@@ -182,13 +194,36 @@ jobs:
               throw error;
             }
 
+      - name: Check the retarget App is configured
+        if: steps.pr.outputs.should_merge == 'true'
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          CLIENT_ID: ${{ vars.RETARGET_APP_CLIENT_ID }}
+          HAS_KEY: ${{ secrets.RETARGET_APP_PRIVATE_KEY != '' }}
+        run: |
+          if [ -z "$CLIENT_ID" ] || [ "$HAS_KEY" != "true" ]; then
+            echo "::error::The retarget App is not configured for Dependabot's runs: set the RETARGET_APP_CLIENT_ID variable, and the RETARGET_APP_PRIVATE_KEY secret as a Dependabot secret as well as an Actions secret. Until then, merge #$PR_NUMBER by hand."
+            exit 1
+          fi
+
+      - name: Create the retarget App's token
+        id: app
+        if: steps.pr.outputs.should_merge == 'true'
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.RETARGET_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RETARGET_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+
       - name: Merge or enable rebase auto-merge
         if: steps.pr.outputs.should_merge == 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ steps.app.outputs.token }}
           script: |
             const prNumber = Number(process.env.PR_NUMBER);
             const expectedHeadSha = context.payload.workflow_run.head_sha;

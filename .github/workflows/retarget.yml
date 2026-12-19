@@ -10,8 +10,9 @@ name: Retarget to next
 # changed base, so a pull request moved with it would keep the checks it ran
 # against main. The retarget App's token does start workflows: closing and
 # reopening with it runs CI against next, and CI's concurrency group cancels the
-# run against main. The App needs Pull requests: read and write on this
-# repository; its client ID is the RETARGET_APP_CLIENT_ID variable and its
+# run against main. Here the App needs Pull requests: read and write on this
+# repository; Dependabot Auto Merge and Client Drift use it too, and say what
+# more they need. Its client ID is the RETARGET_APP_CLIENT_ID variable and its
 # private key the RETARGET_APP_PRIVATE_KEY secret.
 #
 # pull_request_target runs this repository's copy of the workflow, with its

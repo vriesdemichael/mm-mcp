@@ -11,9 +11,13 @@ A pull request into next that changes anything a user or an MCP client meets wai
 
 Dependabot's minor and patch updates merge themselves through .github/workflows/dependabot-automerge.yml once CI passes. A major update, an update proposed against a branch other than next, and any update of a Mattermost image wait for a person: a Mattermost image names a release mm-mcp claims to support (ADR-025), and a green suite is the evidence that a release is adoptable, not the decision to adopt it.
 
+The Client Drift workflow's pull request, which moves only the client tests' pins (ADR-036), merges itself too, by rebase auto-merge once `CI Complete` passes. Both workflows act with a GitHub App's token, not GITHUB_TOKEN. CI on a pull request that GITHUB_TOKEN opens or updates waits for a person to approve it, and GITHUB_TOKEN may not write a workflow file nobody has pushed, which a rebase merge does when an update to GitHub Actions lands on a next that another update has changed. The App's token runs CI as a person's push would, and for Dependabot's merges it may write workflows; the ruleset holds it to a pull request and `CI Complete` all the same.
+
 A maintainer reviews what users see. Everything else lands on next, which releases nothing, and is looked at as a whole when next is promoted.
 
 ## Not chosen
 
 - **Every pull request waits for a maintainer**: Dependency updates and test changes would queue behind a single person, and stale dependencies are their own risk.
 - **Every pull request merges itself once green**: A tool's description is what a model reads to decide what to call; no gate judges whether it reads well.
+- **GITHUB_TOKEN, with what it cannot merge left to a person**: An update to GitHub Actions that follows another into the same workflow file would wait for a person, which on a day with several is most of them, and every drift pull request would wait for a person to approve its CI.
+- **A personal access token**: It acts as the maintainer, whom the ruleset lets bypass its rules, and it expires.

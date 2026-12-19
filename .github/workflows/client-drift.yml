@@ -6,6 +6,14 @@ name: Client Drift
 # pass, this proposes moving the pins to them; when they fail, it says so in an
 # issue. Releases it already proposed or reported are not tried again, so a
 # day without a new release does nothing.
+#
+# The pull request moves only the client tests' pins, so it merges itself once
+# CI Complete passes (ADR-012). It is pushed and opened with the retarget App's
+# token: GitHub holds the CI of a pull request that GITHUB_TOKEN opens or
+# updates until a person approves it, and an App's push runs CI as a person's
+# would. The App needs Contents and Pull requests: read and write. Its token is
+# made only after the client tests, which run releases this repository does not
+# build, and it can write no workflow.
 on:
   schedule:
     - cron: "0 6 * * *"
@@ -29,12 +37,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
+      pull-requests: read
       issues: write
-      # A pull request this workflow opens triggers no workflow of its own, so
-      # it starts CI on the pull request's branch by hand.
-      actions: write
     env:
       GH_TOKEN: ${{ github.token }}
       GITHUB_TOKEN: ${{ github.token }}
@@ -45,6 +50,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: next
+          # The repository is public, so fetching needs no token, and the push
+          # below is the App's.
+          persist-credentials: false
 
       - name: Setup Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
@@ -126,31 +134,65 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-      # One branch and one pull request, moved along as the clients release.
-      # An issue about releases that failed before is closed: newer ones pass.
-      - name: Propose the new pins
+      - name: Check the retarget App is configured
         if: steps.test.outcome == 'success'
         env:
+          CLIENT_ID: ${{ vars.RETARGET_APP_CLIENT_ID }}
+          HAS_KEY: ${{ secrets.RETARGET_APP_PRIVATE_KEY != '' }}
+        run: |
+          if [ -z "$CLIENT_ID" ] || [ "$HAS_KEY" != "true" ]; then
+            echo "::error::The retarget App is not configured: set the RETARGET_APP_CLIENT_ID variable and the RETARGET_APP_PRIVATE_KEY secret. The client tests pass on the newest releases; until then, move the pins by hand with go run ./tools/clients bump."
+            exit 1
+          fi
+
+      - name: Create the retarget App's token
+        id: app
+        if: steps.test.outcome == 'success'
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.RETARGET_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RETARGET_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      # One branch and one pull request, moved along as the clients release, and
+      # merged by rebase auto-merge once CI Complete passes.
+      - name: Propose the new pins
+        id: propose
+        if: steps.test.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
           MOVED: ${{ steps.bump.outputs.moved }}
-          ISSUE: ${{ steps.tried.outputs.issue }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           summary=$(echo "$MOVED" | awk '{ printf "%s%s %s", sep, $1, $3; sep=", " }')
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "summary=$summary" >> "$GITHUB_OUTPUT"
+          bot="$APP_SLUG[bot]"
+          git config user.name "$bot"
+          git config user.email "$(gh api "users/$bot" --jq .id)+$bot@users.noreply.github.com"
           git switch -c "$BRANCH"
           git commit -am "chore(deps): the client tests run $summary"
+          gh auth setup-git
           git push --force origin "$BRANCH"
-          body=$(printf 'The client tests pass on the newest releases of the clients they drive (ADR-036):\n\n%s\n\nThis moves their pins in `.github/tool-versions.env`. Opened by the Client Drift workflow, which started CI on this branch itself.\n' "$(echo "$MOVED" | awk '{ printf "- %s: %s to %s\n", $1, $2, $3 }')")
+          body=$(printf 'The client tests pass on the newest releases of the clients they drive (ADR-036):\n\n%s\n\nThis moves their pins in `.github/tool-versions.env`. Opened by the Client Drift workflow; it merges itself once CI Complete passes (ADR-012).\n' "$(echo "$MOVED" | awk '{ printf "- %s: %s to %s\n", $1, $2, $3 }')")
           if gh pr view "$BRANCH" --json state --jq .state 2>/dev/null | grep -q OPEN; then
             gh pr edit "$BRANCH" --title "chore(deps): the client tests run $summary" --body "$body"
           else
             gh pr create --base next --head "$BRANCH" --title "chore(deps): the client tests run $summary" --body "$body"
           fi
-          gh workflow run ci.yml --ref "$BRANCH"
-          if [ -n "$ISSUE" ]; then
-            gh issue close "$ISSUE" --comment "The client tests pass on $summary, which the pull request from $BRANCH moves the pins to: $RUN"
+          if [ "$(gh pr view "$BRANCH" --json autoMergeRequest --jq '.autoMergeRequest != null')" != true ]; then
+            gh pr merge "$BRANCH" --auto --rebase
           fi
+
+      # An issue about releases that failed before is closed: newer ones pass.
+      - name: Close the issue about releases that failed
+        if: steps.test.outcome == 'success' && steps.tried.outputs.issue != ''
+        env:
+          SUMMARY: ${{ steps.propose.outputs.summary }}
+          ISSUE: ${{ steps.tried.outputs.issue }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue close "$ISSUE" --comment "The client tests pass on $SUMMARY, which the pull request from $BRANCH moves the pins to: $RUN"
 
       # One issue, with the releases tried marked in what it last says, so the
       # same releases are not reported twice; the run names the test that failed.
