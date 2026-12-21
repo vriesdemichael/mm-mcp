@@ -7,11 +7,11 @@
     "bundle:docs": "esbuild host.js --bundle --minify --format=iife --target=es2022 --outfile=../../../docs/site/assets/views/host.js"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "2.5.0",
-    "@modelcontextprotocol/core": "2.5.0",
-    "@modelcontextprotocol/ext-apps": "2.1.0",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/core": "2.6.0",
+    "@modelcontextprotocol/ext-apps": "2.2.0",
     "esbuild": "0.28.2",
-    "playwright-core": "1.66.0",
+    "playwright-core": "1.66.1",
     "zod": "4.6.7"
   }
 }
