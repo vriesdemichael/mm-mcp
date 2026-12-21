@@ -4,6 +4,6 @@
   "description": "Test only, never shipped: operates Goose's and VS Code's windows over CDP for the client tests (ADR-036).",
   "type": "module",
   "devDependencies": {
-    "playwright-core": "1.66.0"
+    "playwright-core": "1.66.1"
   }
 }
