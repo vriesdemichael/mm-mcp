@@ -1,5 +1,5 @@
 {
- "release": "11.7.16",
+ "release": "11.7.17",
  "notify_all_members": {
   "value": 5,
   "file": "webapp/channels/src/utils/constants.tsx",
