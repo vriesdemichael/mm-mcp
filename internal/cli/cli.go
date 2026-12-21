@@ -114,9 +114,12 @@ stored login, the way to the server and the credential, and says what to fix.
 
 // Run runs the command line and returns the process's exit code.
 func Run(ctx context.Context, args []string, deps Deps) int {
+	// Run with no command, mm-mcp says what it does and succeeds, as help does.
+	// WinGet's validation runs the installed binary with no arguments, and
+	// reads any other status as an installation that failed.
 	if len(args) == 0 {
-		fmt.Fprint(deps.Stderr, usage)
-		return ExitConfig
+		fmt.Fprint(deps.Stdout, usage)
+		return ExitOK
 	}
 	switch args[0] {
 	case "version", "--version", "-version":

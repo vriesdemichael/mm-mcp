@@ -218,7 +218,8 @@ configuration for the server, and in your terminal for `mm-mcp login`.
 
 `mm-mcp help`
 :   Prints the commands and where the configuration comes from. `--help` and
-    `-h` do the same.
+    `-h` do the same, and so does `mm-mcp` with no command; each exits with
+    status 0.
 
 A configuration error exits with status 2 and says which setting is wrong.
 
