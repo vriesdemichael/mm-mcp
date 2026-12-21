@@ -4,7 +4,7 @@
 #   task stack:up STACK=esr       # the Extended Support Release, beside it on 8066
 services:
   postgres:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     labels:
       # An image updater on the developer's machine must not move the test
