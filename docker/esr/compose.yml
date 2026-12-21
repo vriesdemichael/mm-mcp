@@ -4,7 +4,7 @@
 # decision, made when Mattermost names one, not an update.
 services:
   postgres:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     labels:
       # An image updater on the developer's machine must not move the test
