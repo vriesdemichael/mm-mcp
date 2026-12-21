@@ -99,7 +99,6 @@ func TestAnUnknownTransportOrArgumentIsRefused(t *testing.T) {
 		{"serve", "extra"},
 		{"serve", "--no-such-flag"},
 		{"publish"},
-		{},
 	} {
 		if got := runCLI(t, env, args...); got.code != cli.ExitConfig || len(got.served) != 0 {
 			t.Errorf("%v: got %+v", args, got)
@@ -114,6 +113,16 @@ func TestVersionAndHelpPrintAndExit0(t *testing.T) {
 	}
 	if got := runCLI(t, nil, "--help"); got.code != cli.ExitOK || !strings.Contains(got.stdout, "mm-mcp serve") {
 		t.Errorf("help: got %+v", got)
+	}
+}
+
+// WinGet's validation runs the installed binary with no arguments and reads
+// any status but 0 as an installation that failed.
+func TestNoCommandPrintsTheUsageAndExits0(t *testing.T) {
+	t.Parallel()
+	got := runCLI(t, nil)
+	if got.code != cli.ExitOK || !strings.Contains(got.stdout, "mm-mcp serve") || got.stderr != "" || len(got.served) != 0 {
+		t.Errorf("got %+v", got)
 	}
 }
 
