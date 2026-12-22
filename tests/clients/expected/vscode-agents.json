@@ -437,30 +437,25 @@
       "id": "reaction.called",
       "label": "Model's call reaches the server",
       "status": "works",
-      "value": "1 call(s)"
-    },
-    {
-      "id": "reaction.answered",
-      "label": "Conversation finishes",
-      "status": "fails",
-      "value": "timeout"
+      "value": "2 call(s)"
     },
     {
       "id": "reaction.question.1",
       "label": "Question answered: accept",
-      "status": "untested",
-      "value": "asks the person"
+      "status": "works",
+      "value": "asks the person, answers accept"
     },
     {
       "id": "reaction.result_form",
       "label": "What the model gets back",
-      "status": "untested"
+      "status": "works",
+      "value": "structuredContent"
     },
     {
       "id": "reaction.expect.emoji_name",
       "label": "the reaction is eyes",
-      "status": "fails",
-      "value": "null"
+      "status": "works",
+      "value": "eyes"
     }
   ]
 }
