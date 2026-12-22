@@ -1,0 +1,461 @@
+{
+  "client": "goose",
+  "version": "1.64.0",
+  "surface": "chat",
+  "mode": "custom provider on Chat Completions, no key, scripted model",
+  "checks": [
+    {
+      "id": "connection.initialize",
+      "label": "Client starts the server",
+      "status": "works",
+      "value": "goose-app 1.64.0"
+    },
+    {
+      "id": "connection.protocol",
+      "label": "Protocol version",
+      "status": "works",
+      "value": "2026-07-28"
+    },
+    {
+      "id": "connection.declares_views",
+      "label": "Declares MCP Apps views",
+      "status": "works",
+      "value": "{\"mimeTypes\":[\"text/html;profile=mcp-app\"]}"
+    },
+    {
+      "id": "connection.declares_elicitation_form",
+      "label": "Declares questions to the person, as a form",
+      "status": "works"
+    },
+    {
+      "id": "connection.declares_elicitation_url",
+      "label": "Declares questions to the person, at an address",
+      "status": "not here"
+    },
+    {
+      "id": "connection.lists_resources",
+      "label": "Asks for the server's resources",
+      "status": "not here"
+    },
+    {
+      "id": "connection.lists_resource_templates",
+      "label": "Asks for the server's resource templates",
+      "status": "not here"
+    },
+    {
+      "id": "connection.lists_prompts",
+      "label": "Asks for the server's prompts",
+      "status": "untested"
+    },
+    {
+      "id": "check_views.offered",
+      "label": "Model is offered the tool",
+      "status": "works",
+      "value": "mattermost__check_views"
+    },
+    {
+      "id": "check_views.called",
+      "label": "Model's call reaches the server",
+      "status": "works",
+      "value": "1 call(s)"
+    },
+    {
+      "id": "check_views.result_form",
+      "label": "What the model gets back",
+      "status": "works",
+      "value": "text"
+    },
+    {
+      "id": "check_views.view_read",
+      "label": "Client reads the view's page",
+      "status": "works",
+      "value": "ui://mm-mcp/check"
+    },
+    {
+      "id": "check_views.view_drew",
+      "label": "View draws",
+      "status": "works",
+      "value": "What views can do in this app"
+    },
+    {
+      "id": "check_views.view_fits",
+      "label": "View fits the width in sight",
+      "status": "works"
+    },
+    {
+      "id": "check_views.view_calls",
+      "label": "View's own calls reach the server",
+      "status": "works",
+      "value": "view_check"
+    },
+    {
+      "id": "host.info",
+      "label": "Host, as the view meets it",
+      "status": "works",
+      "value": "MCP-UI Host 1.0.0"
+    },
+    {
+      "id": "host.declares.serverTools",
+      "label": "Declares: a view's tool calls",
+      "status": "works",
+      "value": "{}"
+    },
+    {
+      "id": "host.declares.serverResources",
+      "label": "Declares: a view's resource reads",
+      "status": "works",
+      "value": "{}"
+    },
+    {
+      "id": "host.declares.openLinks",
+      "label": "Declares: open a link",
+      "status": "works",
+      "value": "{}"
+    },
+    {
+      "id": "host.declares.message",
+      "label": "Declares: send a message",
+      "status": "works",
+      "value": "{\"text\":{}}"
+    },
+    {
+      "id": "host.declares.updateModelContext",
+      "label": "Declares: update the model's context",
+      "status": "not here"
+    },
+    {
+      "id": "host.declares.downloadFile",
+      "label": "Declares: download a file",
+      "status": "not here"
+    },
+    {
+      "id": "host.declares.logging",
+      "label": "Declares: a view's log messages",
+      "status": "works",
+      "value": "{}"
+    },
+    {
+      "id": "host.fullscreen",
+      "label": "Offers full screen",
+      "status": "works",
+      "value": "[\"inline\",\"fullscreen\"]"
+    },
+    {
+      "id": "host.container",
+      "label": "Room for an inline view",
+      "status": "works",
+      "value": "{\"width\":581}"
+    },
+    {
+      "id": "host.tools_call",
+      "label": "A view's tool call reaches the server",
+      "status": "works"
+    },
+    {
+      "id": "host.resources_read",
+      "label": "A view's resource reads are answered",
+      "status": "partly",
+      "value": "2 of 5"
+    },
+    {
+      "id": "host.model_context",
+      "label": "A view's context update is taken",
+      "status": "works"
+    },
+    {
+      "id": "host.data_image",
+      "label": "A data: image draws",
+      "status": "works"
+    },
+    {
+      "id": "host.csp_blocks",
+      "label": "An unlisted address is blocked by policy",
+      "status": "works",
+      "value": "connect-src"
+    },
+    {
+      "id": "host.result",
+      "label": "The tool's result reaches the view whole",
+      "status": "works"
+    },
+    {
+      "id": "host.page_age",
+      "label": "The view's page is the server's build",
+      "status": "works"
+    },
+    {
+      "id": "host.csp_image",
+      "label": "An unlisted image is blocked by policy",
+      "status": "works",
+      "value": "img-src"
+    },
+    {
+      "id": "host.csp_listed",
+      "label": "A declared address's fetch gets through",
+      "status": "not here",
+      "value": "connect-src"
+    },
+    {
+      "id": "host.csp_listed_img",
+      "label": "A declared address's image gets through",
+      "status": "not here",
+      "value": "img-src"
+    },
+    {
+      "id": "host.policy",
+      "label": "The policy matches what the host approved",
+      "status": "not here"
+    },
+    {
+      "id": "host.size",
+      "label": "The frame follows the view's height",
+      "status": "works"
+    },
+    {
+      "id": "host.sees.buttons",
+      "label": "A person sees: buttons",
+      "status": "works",
+      "value": "works"
+    },
+    {
+      "id": "host.sees.pictures",
+      "label": "A person sees: pictures",
+      "status": "not here",
+      "value": "missing"
+    },
+    {
+      "id": "host.sees.links",
+      "label": "A person sees: links",
+      "status": "works",
+      "value": "works"
+    },
+    {
+      "id": "host.sees.fullscreen",
+      "label": "A person sees: full screen",
+      "status": "not here",
+      "value": "missing"
+    },
+    {
+      "id": "check_views_presses.offered",
+      "label": "Model is offered the tool",
+      "status": "works",
+      "value": "mattermost__check_views"
+    },
+    {
+      "id": "check_views_presses.called",
+      "label": "Model's call reaches the server",
+      "status": "works",
+      "value": "1 call(s)"
+    },
+    {
+      "id": "check_views_presses.result_form",
+      "label": "What the model gets back",
+      "status": "works",
+      "value": "text"
+    },
+    {
+      "id": "check_views_presses.view_read",
+      "label": "Client reads the view's page",
+      "status": "works",
+      "value": "ui://mm-mcp/check"
+    },
+    {
+      "id": "check_views_presses.view_drew",
+      "label": "View draws",
+      "status": "works",
+      "value": "What views can do in this app"
+    },
+    {
+      "id": "check_views_presses.view_fits",
+      "label": "View fits the width in sight",
+      "status": "works"
+    },
+    {
+      "id": "check_views_presses.view_calls",
+      "label": "View's own calls reach the server",
+      "status": "works",
+      "value": "view_check"
+    },
+    {
+      "id": "check_views_presses.link.1",
+      "label": "Link opens: Links Press to try",
+      "status": "not here",
+      "value": "does not ask, opens http://mattermost:8065/"
+    },
+    {
+      "id": "check_views_presses.link.2",
+      "label": "Link opens: Open Mattermost again",
+      "status": "works",
+      "value": "does not ask, opens http://mattermost:8065/"
+    },
+    {
+      "id": "diagnose.offered",
+      "label": "Model is offered the tool",
+      "status": "works",
+      "value": "mattermost__diagnose"
+    },
+    {
+      "id": "diagnose.called",
+      "label": "Model's call reaches the server",
+      "status": "works",
+      "value": "1 call(s)"
+    },
+    {
+      "id": "diagnose.result_form",
+      "label": "What the model gets back",
+      "status": "works",
+      "value": "structuredContent"
+    },
+    {
+      "id": "thread.offered",
+      "label": "Model is offered the tool",
+      "status": "works",
+      "value": "mattermost__show"
+    },
+    {
+      "id": "thread.called",
+      "label": "Model's call reaches the server",
+      "status": "works",
+      "value": "1 call(s)"
+    },
+    {
+      "id": "thread.result_form",
+      "label": "What the model gets back",
+      "status": "works",
+      "value": "text"
+    },
+    {
+      "id": "thread.view_read",
+      "label": "Client reads the view's page",
+      "status": "works",
+      "value": "ui://mm-mcp/view"
+    },
+    {
+      "id": "thread.view_drew",
+      "label": "View draws",
+      "status": "works",
+      "value": "Release planning"
+    },
+    {
+      "id": "thread.view_fits",
+      "label": "View fits the width in sight",
+      "status": "works"
+    },
+    {
+      "id": "thread.view_calls",
+      "label": "View's own calls reach the server",
+      "status": "untested"
+    },
+    {
+      "id": "unreads.offered",
+      "label": "Model is offered the tool",
+      "status": "works",
+      "value": "mattermost__show"
+    },
+    {
+      "id": "unreads.called",
+      "label": "Model's call reaches the server",
+      "status": "works",
+      "value": "1 call(s)"
+    },
+    {
+      "id": "unreads.result_form",
+      "label": "What the model gets back",
+      "status": "works",
+      "value": "text"
+    },
+    {
+      "id": "unreads.view_read",
+      "label": "Client reads the view's page",
+      "status": "works",
+      "value": "ui://mm-mcp/view"
+    },
+    {
+      "id": "unreads.view_drew",
+      "label": "View draws",
+      "status": "works",
+      "value": "Channels"
+    },
+    {
+      "id": "unreads.view_fits",
+      "label": "View fits the width in sight",
+      "status": "works"
+    },
+    {
+      "id": "unreads.view_calls",
+      "label": "View's own calls reach the server",
+      "status": "untested"
+    },
+    {
+      "id": "unreads_open_channel.offered",
+      "label": "Model is offered the tool",
+      "status": "works",
+      "value": "mattermost__show"
+    },
+    {
+      "id": "unreads_open_channel.called",
+      "label": "Model's call reaches the server",
+      "status": "works",
+      "value": "1 call(s)"
+    },
+    {
+      "id": "unreads_open_channel.result_form",
+      "label": "What the model gets back",
+      "status": "works",
+      "value": "text"
+    },
+    {
+      "id": "unreads_open_channel.view_read",
+      "label": "Client reads the view's page",
+      "status": "works",
+      "value": "ui://mm-mcp/view"
+    },
+    {
+      "id": "unreads_open_channel.view_drew",
+      "label": "View draws",
+      "status": "works",
+      "value": "Channels"
+    },
+    {
+      "id": "unreads_open_channel.view_fits",
+      "label": "View fits the width in sight",
+      "status": "works"
+    },
+    {
+      "id": "unreads_open_channel.view_calls",
+      "label": "View's own calls reach the server",
+      "status": "works",
+      "value": "view_action"
+    },
+    {
+      "id": "reaction.offered",
+      "label": "Model is offered the tool",
+      "status": "works",
+      "value": "mattermost__add_reaction"
+    },
+    {
+      "id": "reaction.called",
+      "label": "Model's call reaches the server",
+      "status": "works",
+      "value": "2 call(s)"
+    },
+    {
+      "id": "reaction.question.1",
+      "label": "Question answered: accept",
+      "status": "works",
+      "value": "asks the person, answers accept"
+    },
+    {
+      "id": "reaction.result_form",
+      "label": "What the model gets back",
+      "status": "works",
+      "value": "structuredContent"
+    },
+    {
+      "id": "reaction.expect.emoji_name",
+      "label": "the reaction is eyes",
+      "status": "works",
+      "value": "eyes"
+    }
+  ]
+}
