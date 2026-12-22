@@ -287,12 +287,10 @@ func TestAThreadIsLaidOutAsMattermostLaysItOut(t *testing.T) {
 	if initials != "img B S" {
 		t.Errorf("the avatars are %q", initials)
 	}
-	// The view reported its size, and the host made room for it.
-	var height float64
-	h.eval(fmt.Sprintf("mmHost.frames[%d].iframe.getBoundingClientRect().height", i), &height)
-	if height <= 200 {
-		t.Errorf("the view is %.0f pixels tall", height)
-	}
+	// The view reported its size, and the host made room for it. The host
+	// resizes the frame when the report arrives, which can be after the view
+	// has drawn, so the height is waited for rather than read once.
+	h.until(fmt.Sprintf("mmHost.frames[%d].iframe.getBoundingClientRect().height > 200", i))
 }
 
 func TestTextFromMattermostIsNeverParsedAsHTML(t *testing.T) {
