@@ -82,7 +82,7 @@ jobs:
         run: echo "image=$(go run ./tools/clienttests image)" >> "$GITHUB_OUTPUT"
 
       - name: Run the client
-        uses: vriesdemichael/mcp-client-tests@b94f284faa4d6ac8af9bc73d70517785be6b4147 # v0.3.0
+        uses: vriesdemichael/mcp-client-tests@59f76975be6f905e9ef928415b5bd1248c7ca797 # v0.4.0
         with:
           folder: tests/clients
           clients: ${{ matrix.client }}
