@@ -194,18 +194,19 @@
     {
       "id": "host.csp_listed",
       "label": "A declared address's fetch gets through",
-      "status": "untested"
+      "status": "not here",
+      "value": "mixed content"
     },
     {
       "id": "host.csp_listed_img",
       "label": "A declared address's image gets through",
       "status": "not here",
-      "value": "img-src"
+      "value": "mixed content"
     },
     {
       "id": "host.policy",
       "label": "The policy matches what the host approved",
-      "status": "partly"
+      "status": "untested"
     },
     {
       "id": "host.size",
