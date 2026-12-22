@@ -334,7 +334,34 @@ async function reachOutcome(id, url) {
   // stopped by different directives. A browser may give the origin alone.
   const violation = state.violations.findLast((each) => each.blocked === url || each.blocked === origin);
   if (violation) setRow(id, "blocked", t("check.blocked_by", { directive: violation.directive }));
+  else if (mixedContent(url)) setRow(id, "blocked", t("check.blocked_mixed"));
   else setRow(id, "no_answer", t("check.unreachable"));
+}
+
+// mixedContent is whether the browser stops what this page asks of url before
+// any policy of the app's applies. An http address is mixed content to a page
+// served over https, or to a page in a frame of one: the browser blocks a
+// fetch of it, and asks for a picture at the https address in its place,
+// which the app's policy may then stop. Chromium holds a request to the
+// frame's own scheme and to the outermost page's. An address on the machine
+// itself is exempt, since browsers count it as secure. A client such as Codex
+// shows its views in an https page, so a Mattermost served over http gets
+// nothing through there.
+function mixedContent(url) {
+  let address;
+  try {
+    address = new URL(url);
+  } catch {
+    return false;
+  }
+  if (address.protocol !== "http:" || onThisMachine(address.hostname)) return false;
+  const ancestors = location.ancestorOrigins ? [...location.ancestorOrigins] : [];
+  const outermost = String(ancestors[ancestors.length - 1] || "");
+  return location.protocol === "https:" || outermost.startsWith("https:");
+}
+
+function onThisMachine(hostname) {
+  return hostname === "localhost" || hostname.endsWith(".localhost") || /^127\./.test(hostname) || hostname === "[::1]";
 }
 
 async function checkFetch(id, url) {
@@ -366,6 +393,12 @@ function checkPolicy() {
   const csp = sandbox && typeof sandbox === "object" ? sandbox.csp : null;
   if (!csp || typeof csp !== "object") {
     setRow("policy", "not_declared", "");
+    return;
+  }
+  // The browser stops the server's address before the policy is asked, so
+  // nothing shows what the policy would let through.
+  if (mixedContent(SERVER)) {
+    setRow("policy", "skipped", t("check.policy_mixed"));
     return;
   }
   let origin = "";
