@@ -36,6 +36,17 @@ A local run reaches the scene on another instance than CI does, whose posts have
 
 `.github/workflows/mcp-client-tests.yml` runs every client, each in a job of its own, on a pull request that changes the server, the views or this folder, on every push to `next`, and by hand. Each job uploads an artifact, `mcp-client-tests-<client>`, whose `report.html` shows each view as the client drew it beside its checks. The workflow is not part of CI Complete, so a failed client does not block a merge.
 
+## Rows that do not work, and why
+
+An expected file keeps each check's status and value, but not the record's note on why ([mcp-client-tests#124](https://github.com/vriesdemichael/mcp-client-tests/issues/124)). These rows do not read `works`, and none of them is a fault in mm-mcp:
+
+| Rows | Client | Why |
+|---|---|---|
+| `result_form` of every scenario that shows a view | Claude Code's CLI, Claude Desktop | Neither draws views in the mode the harness runs. `show` and `check_views` answer with an error that says nothing was shown, so the model answers in words. They answer with an error because a result without the `structuredContent` that they declare is refused ([mcp-client-tests#125](https://github.com/vriesdemichael/mcp-client-tests/issues/125)). |
+| `answered` of `check_views` and `check_views_presses`, `timeout` | Claude Desktop | Its driver waits 90 s for the view's report from a view that the app never draws ([mcp-client-tests#126](https://github.com/vriesdemichael/mcp-client-tests/issues/126)). |
+| `reaction.expect.emoji_name`, and the CLI's `reaction.result_form` | Claude Code's CLI, Claude Desktop | `claude -p` closes mm-mcp's question, and Claude Desktop's gateway mode declares no form to ask it in, so `add_reaction` does not run, as it must not without a yes. |
+| `host.csp_listed`, `host.policy`, and the link presses | Codex | The stack serves Mattermost over `http`. Codex shows a view in an `https` frame, which blocks the fetch as mixed content. It hands an `http` link to the system's browser, which the container does not have (ADR-041). |
+
 ## Accepting a change
 
 A difference is a change of behaviour. Fix it, or accept it when it is meant, and say in the pull request which checks changed and why. Never accept a run to make a failure go away.
