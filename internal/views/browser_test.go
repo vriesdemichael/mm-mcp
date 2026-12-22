@@ -216,12 +216,24 @@ func (h *host) text(index int, selector string) string {
 	return text
 }
 
+// click presses what selector finds in a frame as a person presses it. Since
+// Chromium 161 a view moves the focus only after a press of the person's, as
+// when an opened image puts it on its Close button, so the press is sent as
+// the person's, which a script's own click() is not.
 func (h *host) click(index int, selector string) {
 	h.t.Helper()
-	var clicked bool
-	h.in(index, fmt.Sprintf("const e = d.querySelector(%q); if (e) e.click(); return Boolean(e);", selector), &clicked)
-	if !clicked {
+	var found bool
+	h.in(index, fmt.Sprintf("return Boolean(d.querySelector(%q));", selector), &found)
+	if !found {
 		h.t.Fatalf("nothing to click at %s", selector)
+	}
+	commands, ok := h.browser.(commander)
+	if !ok {
+		h.t.Fatal("this browser's window takes no DevTools command")
+	}
+	press := fmt.Sprintf("mmHost.frames[%d].iframe.contentDocument.querySelector(%q).click()", index, selector)
+	if err := commands.Command(h.ctx, "Runtime.evaluate", map[string]any{"expression": press, "userGesture": true}); err != nil {
+		h.t.Fatal(err)
 	}
 }
 
