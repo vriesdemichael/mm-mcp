@@ -399,6 +399,17 @@ func (w *chromiumWindow) Value(ctx context.Context, expression string) (json.Raw
 	return w.evaluate(ctx, expression, true)
 }
 
+// Command sends one DevTools command to the window's page, for the view page's
+// browser tests, which need the page served over https from a test server
+// whose certificate no browser trusts. A login sends none.
+func (w *chromiumWindow) Command(ctx context.Context, method string, params map[string]any) error {
+	session, err := w.page(ctx)
+	if err != nil {
+		return err
+	}
+	return w.call(ctx, session, method, params, nil)
+}
+
 // evaluate runs script in the page and awaits it, answering with its value
 // when asked to.
 func (w *chromiumWindow) evaluate(ctx context.Context, script string, value bool) (json.RawMessage, error) {

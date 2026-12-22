@@ -542,6 +542,88 @@ func TestAnAddressThatDoesNotAnswerIsNotCalledBlocked(t *testing.T) {
 	h.wantStatus(report, "policy", "works")
 }
 
+// A client that shows its views in an https page, as Codex does, gets nothing
+// from a Mattermost served over http: the browser stops it as mixed content
+// before the app's policy is asked, and the check says so, not that nothing
+// answered, nor that the app stopped what it approved.
+func TestAnHttpAddressFromAnHttpsPageIsCalledMixedContent(t *testing.T) {
+	h := openSecureHost(t)
+	const server = "http://chat.invalid"
+	i := h.mountCheckAt(server, map[string]any{"csp": map[string]any{"connectDomains": []string{server}, "resourceDomains": []string{server}}})
+	report, _ := h.reported(i)
+	if report.Scheme != "http" {
+		t.Errorf("the report names the server's scheme %q", report.Scheme)
+	}
+	for _, id := range []string{"fetch_server", "image_server"} {
+		h.wantStatus(report, id, "blocked")
+		if !strings.HasSuffix(report.Checks[id].Detail, ": mixed content") {
+			t.Errorf("%s says %q, not mixed content", id, report.Checks[id].Detail)
+		}
+	}
+	h.wantStatus(report, "policy", "skipped")
+	if !strings.Contains(report.Checks["policy"].Detail, "over https") {
+		t.Errorf("the policy row says %q", report.Checks["policy"].Detail)
+	}
+
+	// A frame sandboxed as clients sandbox one has no origin of its own, and
+	// the page it is in is https all the same. Its policy lets no picture in
+	// from an address, and the browser asks for the picture at the https
+	// address, which that policy then stops: that is still the http address
+	// stopped as mixed content.
+	isolated := h.mountCheckAt(server, map[string]any{"isolated": true, "csp": map[string]any{"connectDomains": []string{server}, "resourceDomains": []string{server}}})
+	report, _ = h.reported(isolated)
+	h.wantStatus(report, "image_server", "blocked")
+	if !strings.HasSuffix(report.Checks["image_server"].Detail, ": mixed content") {
+		t.Errorf("in a sandboxed frame image_server says %q, not mixed content", report.Checks["image_server"].Detail)
+	}
+	h.wantStatus(report, "policy", "skipped")
+}
+
+// A client may serve its views' pages over https from a server of its own,
+// into a window that is not https itself. The browser holds what a view asks
+// to the view's own page too, so an http Mattermost is mixed content there.
+func TestAnHttpAddressFromAViewServedOverHttpsIsCalledMixedContent(t *testing.T) {
+	h := openHost(t)
+	const server = "http://chat.invalid"
+	address := h.serveOverHTTPS(views.CheckPage(checkBase, server, "v0.0.0-test"))
+	i := h.mountCheckAt(server, map[string]any{"address": address, "csp": map[string]any{"connectDomains": []string{server}, "resourceDomains": []string{server}}})
+	report, _ := h.reported(i)
+	if frame := report.Checks["frame"].Detail; !strings.HasPrefix(frame, "https://") || strings.Contains(frame, "inside https://") {
+		t.Fatalf("the view's page is not https inside a window that is not: %s", frame)
+	}
+	for _, id := range []string{"fetch_server", "image_server"} {
+		h.wantStatus(report, id, "blocked")
+		if !strings.HasSuffix(report.Checks[id].Detail, ": mixed content") {
+			t.Errorf("%s says %q, not mixed content", id, report.Checks[id].Detail)
+		}
+	}
+	h.wantStatus(report, "policy", "skipped")
+}
+
+// What is not mixed content is not called so: an http address on the machine
+// itself, which browsers count as secure, from an https page; and an http
+// address from a page that is not https.
+func TestWhatIsNotMixedContentIsNotCalledSo(t *testing.T) {
+	cases := map[string]struct {
+		open   func(*testing.T) *host
+		server string
+	}{
+		"this machine's address from an https page": {openSecureHost, "http://127.0.0.1:9"},
+		"an http address from a page on file":       {openHost, "http://chat.invalid"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			h := c.open(t)
+			i := h.mountCheckAt(c.server, map[string]any{"csp": map[string]any{"connectDomains": []string{c.server}}})
+			report, _ := h.reported(i)
+			for _, id := range []string{"fetch_server", "image_server"} {
+				h.wantStatus(report, id, "no_answer")
+			}
+			h.wantStatus(report, "policy", "works")
+		})
+	}
+}
+
 func TestAPressReportsWhatTheHostAnswersToALink(t *testing.T) {
 	h := openHost(t)
 	i := h.mountCheck(map[string]any{"refuseLinks": true})

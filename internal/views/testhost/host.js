@@ -58,6 +58,9 @@ const ISOLATED_POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-s
 //   displayModeDelay  this many milliseconds, or
 //   holdDisplayModes  it never answers, as a host that lost the request
 //   prelude    a script run before the page's own
+//   address    load the frame from this address, where the page is served,
+//              rather than write the page into it, as a client that serves
+//              its views' pages from a server of its own does
 //   maxHeight  the height the host holds a view to, in pixels
 function mount(page, options) {
   const settings = options || {};
@@ -149,7 +152,8 @@ function mount(page, options) {
   frame.bridge = bridge;
   const connected = bridge.connect(new PostMessageTransport(iframe.contentWindow, iframe.contentWindow));
   const prelude = settings.prelude ? page.replace(/<head>/i, () => "<head><script>" + settings.prelude + "</script>") : page;
-  iframe.srcdoc = settings.isolated ? isolate(prelude) : prelude;
+  if (settings.address) iframe.src = settings.address;
+  else iframe.srcdoc = settings.isolated ? isolate(prelude) : prelude;
   return connected.then(() => index);
 }
 

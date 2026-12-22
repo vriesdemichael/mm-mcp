@@ -10,6 +10,10 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"io"
+	"log"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -35,10 +39,16 @@ type valuer interface {
 	Value(ctx context.Context, expression string) (json.RawMessage, error)
 }
 
+// commander is the Chromium window's DevTools command.
+type commander interface {
+	Command(ctx context.Context, method string, params map[string]any) error
+}
+
 type host struct {
-	t      *testing.T
-	ctx    context.Context
-	window valuer
+	t       *testing.T
+	ctx     context.Context
+	window  valuer
+	browser login.Window
 }
 
 func chromium(t *testing.T) login.Browser {
@@ -62,21 +72,68 @@ func chromium(t *testing.T) login.Browser {
 	return *any
 }
 
-func openHost(t *testing.T) *host {
+// hostPage is the host's page, with the bridge's bundle in it.
+func hostPage(t *testing.T) string {
 	t.Helper()
 	bundle, err := os.ReadFile(filepath.Join("..", "..", ".tmp", "views", "host.js"))
 	if err != nil {
 		t.Fatalf("the bridge's bundle is missing; task test:views makes it: %v", err)
 	}
-	page := "<!doctype html><html><head><meta charset=\"utf-8\"><title>host</title></head><body><script>" +
+	return "<!doctype html><html><head><meta charset=\"utf-8\"><title>host</title></head><body><script>" +
 		strings.ReplaceAll(string(bundle), "</script", "<\\/script") + "</script></body></html>"
+}
+
+func openHost(t *testing.T) *host {
+	t.Helper()
 	path := filepath.Join(t.TempDir(), "host.html")
-	if err := os.WriteFile(path, []byte(page), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(hostPage(t)), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	h := startHost(t, "file:///"+filepath.ToSlash(path))
+	h.until("typeof window.mmHost === 'object'")
+	return h
+}
+
+// openSecureHost is openHost with the host's page served over https, as a
+// client such as Codex serves the page its views are in.
+func openSecureHost(t *testing.T) *host {
+	t.Helper()
+	h := openHost(t)
+	if err := h.browser.Navigate(h.ctx, h.serveOverHTTPS(hostPage(t))); err != nil {
+		t.Fatal(err)
+	}
+	h.until("typeof window.mmHost === 'object' && location.protocol === 'https:'")
+	return h
+}
+
+// serveOverHTTPS serves page at the address it answers with, from a test
+// server on this machine, whose certificate the window is told to take.
+func (h *host) serveOverHTTPS(page string) string {
+	h.t.Helper()
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = io.WriteString(w, page)
+	}))
+	// The browser refuses the certificate before it is told to take it.
+	server.Config.ErrorLog = log.New(io.Discard, "", 0)
+	server.StartTLS()
+	h.t.Cleanup(server.Close)
+	commands, ok := h.browser.(commander)
+	if !ok {
+		h.t.Fatal("this browser's window takes no DevTools command")
+	}
+	if err := commands.Command(h.ctx, "Security.setIgnoreCertificateErrors", map[string]any{"ignore": true}); err != nil {
+		h.t.Fatal(err)
+	}
+	return server.URL
+}
+
+// startHost starts Chromium at address, for a host page to be opened in.
+func startHost(t *testing.T, address string) *host {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	t.Cleanup(cancel)
-	window, err := login.Start(ctx, chromium(t), "file:///"+filepath.ToSlash(path), login.Options{Headless: true, StartTimeout: time.Minute})
+	window, err := login.Start(ctx, chromium(t), address, login.Options{Headless: true, StartTimeout: time.Minute})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,9 +142,7 @@ func openHost(t *testing.T) *host {
 	if !ok {
 		t.Fatal("this browser's window reads no values back")
 	}
-	h := &host{t: t, ctx: ctx, window: values}
-	h.until("typeof window.mmHost === 'object'")
-	return h
+	return &host{t: t, ctx: ctx, window: values, browser: window}
 }
 
 func (h *host) eval(expression string, out any) {
