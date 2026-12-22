@@ -179,6 +179,11 @@ tasks:
           go test -tags=live,clients -count=1 -timeout 20m -run '^TestClients' ./tests/live/
         fi
 
+  test:clienttests:
+    desc: The views in every client mcp-client-tests runs, in containers with a scripted model, with the release .github/workflows/mcp-client-tests.yml names, against this checkout's instance, which it starts first (ADR-041). Needs Docker; CLIENT=vscode runs one
+    deps: [stack:up]
+    cmd: go run ./tools/clienttests run -stack {{.STACK}} {{.CLIENT}}
+
   test:live:compile:
     desc: Build the live suite and its client tests without running them, so a break shows in seconds
     # It catches a live test that no longer compiles, not one whose assertion has

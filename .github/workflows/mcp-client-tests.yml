@@ -1,0 +1,105 @@
+name: MCP client tests
+
+# Runs mm-mcp's views in every client mcp-client-tests runs
+# (vriesdemichael/mcp-client-tests), on the consumer folder tests/clients
+# (ADR-041). Each client runs in a job of its own, with a Mattermost of its
+# own, so a failed client can be run again alone and one client's run cannot
+# slow another's.
+#
+# This workflow is not part of CI Complete, so it never blocks a merge: the
+# Client Tests job in ci.yml is the gate for Goose and VS Code (ADR-036). It
+# joins CI Complete once its runs here have shown that they pass without a
+# retry.
+on:
+  pull_request:
+    branches:
+      - main
+      - next
+    # What mm-mcp's answers and views are made from, and the folder and
+    # command that run them.
+    paths:
+      - "cmd/**"
+      - "internal/config/**"
+      - "internal/mattermost/**"
+      - "internal/server/**"
+      - "internal/views/**"
+      - "tests/clients/**"
+      - "tools/clienttests/**"
+      - ".github/workflows/mcp-client-tests.yml"
+  push:
+    branches:
+      - next
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-client-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  clients:
+    name: MCP client tests (${{ matrix.client }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        client: [vscode, codex, claude-desktop, claude-code, goose]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Resolve the pinned tool versions
+        run: grep -E "^[A-Za-z_][A-Za-z0-9_]*=" .github/tool-versions.env >> "$GITHUB_ENV"
+
+      - name: Setup Task
+        uses: ./.github/actions/setup-task
+        with:
+          version: ${{ env.GO_TASK_VERSION }}
+
+      - name: Start Mattermost and bootstrap it
+        run: task stack:up STACK=latest
+
+      # The scene the scenarios open, mm-mcp built for the server's container,
+      # and the files a run reads: the token, the posts' addresses, and the
+      # stack's network.
+      - name: Prepare the consumer folder
+        run: go run ./tools/clienttests prepare
+
+      # The action is pinned by its commit, so it does not see a release tag and
+      # needs the image named: the one the release's compose.yaml names by its
+      # digest, for the release in the comment beside the commit.
+      - name: Find the harness image of the release
+        id: harness
+        run: echo "image=$(go run ./tools/clienttests image)" >> "$GITHUB_OUTPUT"
+
+      - name: Run the client
+        uses: vriesdemichael/mcp-client-tests@b94f284faa4d6ac8af9bc73d70517785be6b4147 # v0.3.0
+        with:
+          folder: tests/clients
+          clients: ${{ matrix.client }}
+          image: ${{ steps.harness.outputs.image }}
+          artifact: mcp-client-tests-${{ matrix.client }}
+
+      - name: Keep Mattermost's log on failure
+        if: failure()
+        run: |
+          mkdir -p .tmp
+          go run ./tools/stack logs > .tmp/mattermost.log 2>&1 || true
+
+      - name: Upload Mattermost's log on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mattermost-log-${{ matrix.client }}
+          path: .tmp/mattermost.log
+          retention-days: 14
+          if-no-files-found: warn

@@ -47,3 +47,4 @@ holds and why, and the alternatives it turned down.
 - [ADR-038: A view does less where its client does less, and each loss has a fallback](038-a-view-does-less-where-its-client-does-less-and-each-loss-has-a-fallback.md)
 - [ADR-039: What a client lets a view do is measured from inside a view, when the person asks](039-what-a-client-lets-a-view-do-is-measured-from-inside-a-view.md)
 - [ADR-040: The check says what a person notices, small, and keeps what it measured closed](040-the-check-says-what-a-person-notices-and-keeps-what-it-measured-closed.md)
+- [ADR-041: Every client mcp-client-tests drives runs the views, beside the gate](041-every-client-mcp-client-tests-drives-runs-the-views-beside-the-gate.md)

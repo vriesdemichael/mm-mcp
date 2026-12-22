@@ -159,8 +159,11 @@ git add --renormalize .
 A weekly workflow also runs the live suite against every Mattermost release
 between the two ends, and a daily one runs the client tests on each client's
 newest release: it proposes moving their pins when those pass, and opens an
-issue when they fail. Live tests run on pull requests from forks; if they fail
-on yours, the failure is real.
+issue when they fail. The MCP Client Tests workflow runs the views in the five
+clients of mcp-client-tests on a pull request that changes the server, the
+views or `tests/clients`; it is not part of CI Complete, so it never blocks a
+merge. Live tests run on pull requests from forks; if they fail on yours, the
+failure is real.
 
 ## How the views are tested
 
@@ -171,7 +174,8 @@ The MCP Apps views are tested at three levels
 |---|---|---|
 | The page, in the official MCP Apps bridge | View Tests, every pull request | `task test:views` |
 | Goose and VS Code, with a scripted model | Client Tests, every pull request; Client Drift, daily, on each client's newest release | `task test:clients` |
-| Apps no machine can drive, such as Claude desktop | by hand, before a release that changes the views | the Client check issue form |
+| VS Code, Codex, Claude Desktop, Claude Code and Goose, in containers with a scripted model, compared with accepted results | MCP Client Tests, beside CI Complete ([ADR-041](docs/site/adr/041-every-client-mcp-client-tests-drives-runs-the-views-beside-the-gate.md)) | `task test:clienttests CLIENT=vscode` |
+| Apps signed in, and apps no machine can drive, such as Claude on the web | by hand, before a release that changes the views | the Client check issue form |
 
 What a model does with the tools is not measured: that depends on the model,
 and measuring it across models is for whoever deploys mm-mcp with theirs.
@@ -202,7 +206,16 @@ at `http://127.0.0.1:18080/v1` with the model `scripted-model`, add mm-mcp as
 a server named `mattermost`, and send, for example,
 `SCRIPT show {"kind":"thread","post_id":"<id>"}`.
 
-Apps no machine can drive, Claude desktop and Claude on the web among them,
+`task test:clienttests` runs the views with
+[mcp-client-tests](https://github.com/vriesdemichael/mcp-client-tests), at the
+release the MCP Client Tests workflow names: each client in a container of its
+own, downloaded from its vendor, with a scripted model and no account, against
+a scene `go run ./tools/clienttests prepare` seeds on this checkout's
+Mattermost. It needs Docker. A run fails on any difference from the expected
+results in `tests/clients/expected`; `tests/clients/README.md` says how to read
+a run and accept a change.
+
+Apps signed in, and apps no machine can drive, Claude on the web among them,
 are checked by hand before a release that changes the views, with the
 [Client check](https://github.com/vriesdemichael/mm-mcp/issues/new?template=client-check.yml)
 issue form: it asks what the client tests ask, with the app's MCP logs as the
