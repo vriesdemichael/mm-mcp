@@ -148,6 +148,19 @@ jobs:
               return;
             }
 
+            // A release of mcp-client-tests changes what its runs record, and
+            // its workflow is not in CI Complete, so a green CI says nothing of
+            // it: the expected files in tests/clients are read and accepted
+            // with the bump (ADR-041).
+            const harness = dependencyNames.find((name) => /^vriesdemichael\/mcp-client-tests$/i.test(name));
+            if (harness) {
+              core.notice(
+                `PR #${pr.number}: bumps mcp-client-tests, whose expected files are accepted with it; leaving it for review.`
+              );
+              core.setOutput('should_merge', 'false');
+              return;
+            }
+
             core.notice(
               `PR #${pr.number}: ${updateTypes.join('/')} update of ${dependencyNames.join(', ')}; eligible for auto-merge.`
             );

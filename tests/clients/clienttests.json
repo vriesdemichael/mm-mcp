@@ -1,0 +1,116 @@
+{
+  "$schema": "https://vriesdemichael.github.io/mcp-client-tests/clienttests.schema.json",
+  "server": "mattermost",
+  "page_report": "check_views",
+  "scenarios": [
+    {
+      "name": "check_views",
+      "title": "check_views: what the client lets a view do",
+      "conversation_title": "What Mattermost's views can do here",
+      "steps": [
+        { "call": {
+          "tool": "check_views",
+          "say": "What can Mattermost's views do in this app?",
+          "answer": "Here is what this app lets Mattermost's views do."
+        } },
+        { "await_view_call": { "tool": "view_check", "argument": "report" } }
+      ],
+      "expect_view_text": ["What views can do in this app"]
+    },
+    {
+      "name": "check_views_presses",
+      "title": "check_views, with Full screen, back to the chat and two links pressed",
+      "conversation_title": "Trying what Mattermost's views can do",
+      "steps": [
+        { "call": {
+          "tool": "check_views",
+          "say": "Open Mattermost's client check so I can try its tiles",
+          "answer": "The check is open. Press a tile to try it."
+        } },
+        { "await_view_call": { "tool": "view_check", "argument": "report" } },
+        { "press": { "button": "Full screen Press to try", "view_text": "What views can do in this app", "picture": "fullscreen" } },
+        { "await_view_call": { "tool": "view_check", "argument": "report" } },
+        { "press": { "button": "Back to the chat", "view_text": "What views can do in this app" } },
+        { "await_view_call": { "tool": "view_check", "argument": "report" } },
+        { "press": { "button": "Links Press to try", "view_text": "What views can do in this app", "link": "cancel" } },
+        { "await_view_call": { "tool": "view_check", "argument": "report" } },
+        { "press": { "button": "Open Mattermost again", "view_text": "What views can do in this app", "link": "open" } },
+        { "await_view_call": { "tool": "view_check", "argument": "report" } }
+      ],
+      "expect_view_text": ["What views can do in this app", "Open Mattermost again"]
+    },
+    {
+      "name": "diagnose",
+      "title": "diagnose: mm-mcp reaches Mattermost from the server's container",
+      "conversation_title": "The Mattermost connection",
+      "steps": [
+        { "call": {
+          "tool": "diagnose",
+          "say": "Is my Mattermost connection set up right?",
+          "answer": "Here is what mm-mcp found."
+        } }
+      ]
+    },
+    {
+      "name": "thread",
+      "title": "show: a thread",
+      "conversation_title": "The 2.4 release thread",
+      "steps": [
+        { "call": {
+          "tool": "show",
+          "arguments": { "kind": "thread", "post_id": "${THREAD}" },
+          "say": "Show me the thread about the 2.4 release",
+          "answer": "Here is the thread."
+        } }
+      ],
+      "expect_view_text": ["moves to Thursday", "Docs for 2.4 are merged"]
+    },
+    {
+      "name": "unreads",
+      "title": "show: what is unread",
+      "conversation_title": "What is waiting for me",
+      "steps": [
+        { "call": {
+          "tool": "show",
+          "arguments": { "kind": "unreads" },
+          "say": "What is waiting for me in Mattermost?",
+          "answer": "Here is what you have not read."
+        } }
+      ],
+      "expect_view_text": ["Design", "Release planning"]
+    },
+    {
+      "name": "unreads_open_channel",
+      "title": "show what is unread, then Design opened in place",
+      "conversation_title": "Catching up on Design",
+      "steps": [
+        { "call": {
+          "tool": "show",
+          "arguments": { "kind": "unreads" },
+          "say": "Let me catch up on Mattermost",
+          "answer": "Here is what you have not read. Open a channel to read it here."
+        } },
+        { "press": { "button": "Design", "view_text": "Release planning" } },
+        { "await_view_call": { "tool": "view_action", "argument": "action" } }
+      ],
+      "expect_view_text": ["Should the 2.4 banner still say beta?"]
+    },
+    {
+      "name": "reaction",
+      "title": "add_reaction: the person confirms the reaction in the client",
+      "conversation_title": "Reacting to the banner question",
+      "steps": [
+        { "call": {
+          "tool": "add_reaction",
+          "arguments": { "post_id": "${QUESTION}", "emoji": "eyes" },
+          "say": "React with eyes to Priya's question about the banner",
+          "answer": "Done, you reacted with eyes.",
+          "question": { "answer": "accept", "values": { "confirm": true } }
+        } }
+      ],
+      "expect": [
+        { "label": "the reaction is eyes", "path": "emoji_name", "equals": "eyes" }
+      ]
+    }
+  ]
+}

@@ -46,6 +46,7 @@ task test:live RELEASE=11.9.2
 task test:browser
 task test:views
 task test:clients
+task test:clienttests CLIENT=vscode
 task quality:verify
 task quality:format
 task docs:validate
@@ -57,7 +58,7 @@ task openapi:refresh
 task plugin:verify
 ```
 
-`test:live` starts this checkout's Mattermost if needed. `test:browser` drives every browser on the machine, Playwright's Chromium included, which it installs with Node. `test:views` runs the MCP Apps view page in Chromium inside the official MCP Apps bridge, which it bundles with Node. `test:clients` runs the views in Goose and VS Code at their pinned versions, which it installs, with a scripted model; on Linux without a display it uses Xvfb. `quality:verify` is every
+`test:live` starts this checkout's Mattermost if needed. `test:browser` drives every browser on the machine, Playwright's Chromium included, which it installs with Node. `test:views` runs the MCP Apps view page in Chromium inside the official MCP Apps bridge, which it bundles with Node. `test:clients` runs the views in Goose and VS Code at their pinned versions, which it installs, with a scripted model; on Linux without a display it uses Xvfb. `test:clienttests` runs the views in the five clients of mcp-client-tests, in containers, with Docker, and compares each run with `tests/clients/expected`; leave `CLIENT` out for all five, and accept results only from a CI run (`tests/clients/README.md`). `quality:verify` is every
 static gate but one, golangci-lint included; govulncheck (`quality:vulncheck`)
 runs in CI only, because its answer comes from a vulnerability database it
 fetches (ADR-014). Run `docs:adr-index` after adding or removing a record,
@@ -88,6 +89,7 @@ never your own.
 | `internal/repository` | repository-wide governance tests |
 | `tests/live` | the live suite (build tag `live`), and the client tests (`live` and `clients`) |
 | `tests/live/clients` | the driver that operates the clients over CDP, and VS Code's scripted model extension |
+| `tests/clients` | mcp-client-tests's consumer folder: the scenarios, how the harness starts mm-mcp, and the expected results of each client |
 | `tools/` | one Go command per directory, each with its reason in its package comment |
 | `openapi/` | the vendored specification, route table and web app number of each supported release, as reference |
 | `docker/` | the compose file of each live-test stack, `latest` and `esr`, and its settings |

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "mattermost": {
+      "command": "/server/mm-mcp",
+      "args": ["serve"],
+      "env": {
+        "MM_URL": "http://mattermost:8065",
+        "MM_MCP_ALLOW_WRITES": "true",
+        "MM_MCP_ELICITATION_OPT_IN": "true"
+      }
+    }
+  }
+}

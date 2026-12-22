@@ -1,0 +1,6 @@
+# What `go run ./tools/clienttests prepare` writes, and what a run writes.
+/bin/
+/server.env
+/clienttests.env
+/.env
+/out/
