@@ -24,6 +24,12 @@ Each message is written as a person would type it, and the model answers in a se
 
 ## Running a client
 
+After a change to this folder, check it first. The check reads the folder as a run would and names each problem with the scenario and step it is in, in seconds. It needs Docker, and no `prepare`:
+
+```sh
+go run ./tools/clienttests check
+```
+
 A run needs Docker on an amd64 machine and internet access, to download each client from its vendor:
 
 ```sh
@@ -40,12 +46,12 @@ A local run reaches the scene on another instance than CI does, whose posts have
 
 ## Rows that do not work, and why
 
-An expected file accepted on v0.5.0 or later keeps each check's note, which says why the row reads as it does; one accepted earlier has none until it is accepted again. These rows do not read `works`, and none of them is a fault in mm-mcp:
+An expected file accepted on v0.5.0 or later keeps each check's note, which says why the row reads as it does; one accepted earlier has none until it is accepted again. The Action uploads a client's run only when it fails, so the files of Codex, Goose and VS Code, which passed on v0.5.0 at once, have no notes yet ([mcp-client-tests#143](https://github.com/vriesdemichael/mcp-client-tests/issues/143)). These rows do not read `works`, and none of them is a fault in mm-mcp:
 
 | Rows | Client | Why |
 |---|---|---|
-| `reaction.expect.emoji_name` | Claude Desktop | Its gateway mode declares no form to ask mm-mcp's question in, so mm-mcp refuses `add_reaction` before anyone is asked, as it must without a yes. No question was closed, so `declined` does not apply. |
-| `reaction.answered`, `question.1`, `result_form` and `expect.emoji_name` | Claude Code's terminal | The terminal shows mm-mcp's question, but the harness's driver reads a field's name only up to the last `: ` on its line, so "Add :eyes: to the post by @priya" reads as "Add :eyes", and it never finds the box to tick. |
+| `reaction.expect.emoji_name` | Claude Desktop | Its gateway mode declares no form to ask mm-mcp's question in, so mm-mcp refuses `add_reaction` before anyone is asked, as it must without a yes. No question was closed, so `declined` does not apply, and `expect_error` has no field for a client that declares no questions ([mcp-client-tests#142](https://github.com/vriesdemichael/mcp-client-tests/issues/142)). The refusal is a JSON-RPC error, which `result_form` reads as `works`, `other`, though it is an error ([mcp-client-tests#141](https://github.com/vriesdemichael/mcp-client-tests/issues/141)). |
+| `reaction.answered`, `question.1`, `result_form` and `expect.emoji_name` | Claude Code's terminal | The terminal shows mm-mcp's question, but the harness's driver reads a field's name only up to the first `: ` on its line, so "Add :eyes: to the post by @priya" reads as "Add :eyes", and it never finds the box to tick ([mcp-client-tests#140](https://github.com/vriesdemichael/mcp-client-tests/issues/140)). |
 | `host.csp_listed` and `host.csp_listed_img`, `mixed content`; `host.policy`; and the link presses | Codex | The stack serves Mattermost over `http`. Codex shows a view in an `https` frame, which blocks the fetch as mixed content and asks for the picture at the `https` address, and the check says so. What the app approved then cannot be seen, so the policy is untested. Codex hands an `http` link to the system's browser, which the container does not have (ADR-041). |
 
 ## Accepting a change

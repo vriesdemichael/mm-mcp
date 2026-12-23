@@ -6,6 +6,7 @@
 //
 //	go run ./tools/clienttests prepare             # the scene, mm-mcp's build and the folder's files
 //	go run ./tools/clienttests image               # the harness image of the release the workflow uses
+//	go run ./tools/clienttests check               # read the folder as a run would, and start nothing
 //	go run ./tools/clienttests run [client...]     # prepare, then run each client, one after another
 //	go run ./tools/clienttests accept client...    # write the expected files from each client's run
 //
@@ -94,6 +95,8 @@ func main() {
 		if image, err = harnessImage(ctx); err == nil {
 			fmt.Println(image)
 		}
+	case "check":
+		err = check(ctx)
 	case "run":
 		err = run(ctx, *stack, flags.Args())
 	case "accept":
@@ -105,7 +108,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: clienttests prepare|image|run [client...]|accept client... [-stack latest|esr]")
+	fmt.Fprintln(os.Stderr, "usage: clienttests prepare|image|check|run [client...]|accept client... [-stack latest|esr]")
 	os.Exit(2)
 }
 
@@ -576,6 +579,29 @@ func run(ctx context.Context, stack string, names []string) error {
 	}
 	if len(failed) > 0 {
 		return fmt.Errorf("the verdict failed for %s; each run is in %s/out/<client>", strings.Join(failed, ", "), folder)
+	}
+	return nil
+}
+
+// check reads the consumer folder as a run would, with the release's image,
+// and starts nothing: the scenarios, mcp.json, compose.yaml and the expected
+// files. It names each problem with the scenario and step it is in, in
+// seconds, where a run in CI takes many minutes to say the same. The Action
+// runs the same check before any client; it needs no prepare.
+func check(ctx context.Context) error {
+	image, err := harnessImage(ctx)
+	if err != nil {
+		return err
+	}
+	consumer, err := filepath.Abs(folder)
+	if err != nil {
+		return err
+	}
+	// The image is the release's own, and the folder this checkout's.
+	command := exec.CommandContext(ctx, "docker", "run", "--rm", "-v", consumer+":/consumer:ro", "-w", "/consumer", "--entrypoint", "clienttests", image, "check") //nolint:gosec // see above
+	command.Stdout, command.Stderr = os.Stdout, os.Stderr
+	if err := command.Run(); err != nil {
+		return fmt.Errorf("%s is not ready to run, as listed above: %w", folder, err)
 	}
 	return nil
 }
