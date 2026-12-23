@@ -116,7 +116,10 @@
       "expect": [
         { "label": "the reaction is eyes", "path": "emoji_name", "equals": "eyes" }
       ],
-      "expect_error": { "declined": "add_reaction did not run" }
+      "expect_error": {
+        "declined": "add_reaction did not run",
+        "without_form_questions": "add_reaction did not run, and nothing was written: it asks the person to confirm it, and this MCP client cannot show the question"
+      }
     }
   ]
 }
