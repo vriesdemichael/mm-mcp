@@ -1,31 +1,21 @@
 # mm-mcp's server for mcp-client-tests: its Linux build, which
-# `go run ./tools/clienttests prepare` puts in bin/, in a plain Debian. The
-# container joins the network of this checkout's Mattermost, which `task
-# stack:up` started and prepare names in .env, and reaches it there as
-# http://mattermost:8065, with the token prepare writes to server.env.
+# `go run ./tools/clienttests prepare` puts in bin/, in a plain Debian.
 #
-# Each client joins that network too, as a person's app reaches their
-# Mattermost, so that the check's fetch and picture from the server's own
-# address are measured (ADR-039) rather than lost to a name that does not
-# resolve.
+# The harness puts the server and every client on the network it calls
+# clienttests, which this file names as the network of this checkout's
+# Mattermost: the one `task stack:up` started, and prepare names in .env. The
+# server reaches Mattermost there as http://mattermost:8065, with the token
+# prepare writes to server.env. Each client is on it too, as a person's app
+# reaches their Mattermost, so that the check's fetch and picture from the
+# server's own address are measured (ADR-039) rather than lost to a name that
+# does not resolve.
 services:
   server:
     image: debian:bookworm-slim
     volumes: [./bin/mm-mcp:/server/mm-mcp:ro]
     env_file: server.env
-    networks: [default, mattermost]
-  vscode:
-    networks: [default, mattermost]
-  codex:
-    networks: [default, mattermost]
-  claude-desktop:
-    networks: [default, mattermost]
-  claude-code:
-    networks: [default, mattermost]
-  goose:
-    networks: [default, mattermost]
 
 networks:
-  mattermost:
+  clienttests:
     name: ${MM_STACK_NETWORK:?run go run ./tools/clienttests prepare first}
     external: true
