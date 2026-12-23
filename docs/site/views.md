@@ -320,12 +320,12 @@ the place where it waits. Send it, change it or clear it there.
 |---|---|---|
 | VS Code | Yes, with `chat.mcp.apps.enabled` on | At 1.151 it does all the check tries: buttons, pictures, links and full screen. VS Code asks you before your agent drafts a post, as it does before each thing your agent does, reading included. Your own press in a view is not asked about again. |
 | Claude Code, in the Claude desktop app | Yes, without buttons | Threads and what you missed show, and on an `https` server a link opens after a confirmation. An image you open fills a pane of its own, and the button beside a view opens the whole view there. As of Claude Code 2.1.309 it passes nothing from a view on to mm-mcp, so a thread brings its pictures along, up to 1 MiB, and only an image's preview opens large. In the other views people show as initials, and a draft waits in Mattermost for you to send, with no Post, Edit or Discard. In a terminal, Claude Code shows text. |
-| Codex | Not checked | Nobody has tried it yet. In an app that shows no views, everything still works in words. |
+| Codex, the desktop app | Yes | At 26.1204 it does all the check tries: buttons, pictures, links and full screen. It opens a link without asking you, an `https` one in a browser beside the conversation and an `http` one in your system's browser. |
 | Goose, the desktop app | Yes | Goose hands a view no pictures, so people show as initials. At 1.61 it says it gives a view the full screen and does not, so an image you open stays inside the view. In its "approve" and "smart approve" modes, Goose blocks every button in a view. The view then says so and offers to open Mattermost instead. |
 | Claude desktop, Claude on the web | Not confirmed | These apps cannot be tested by machine. A check by hand is recorded on [mm-mcp#37](https://github.com/vriesdemichael/mm-mcp/issues/37). |
 | An app without views | No | Your agent answers in words, and drafts wait in Mattermost. |
 
-VS Code and Goose are tested with every change to mm-mcp, because a machine can drive them.
+VS Code and Goose are tested with every change to mm-mcp, because a machine can drive them. Codex runs too, on every change to what a view shows, signed out and with a model of its own, without holding the change back ([ADR-041](adr/041-every-client-mcp-client-tests-drives-runs-the-views-beside-the-gate.md)).
 
 For an app that is not in this table, [Can I use MCP?](https://caniuse.dev)
 says what it supports of views, and [the check](#see-what-your-app-lets-a-view-do)
