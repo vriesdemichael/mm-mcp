@@ -113,7 +113,6 @@
       "id": "check_views_presses.answered",
       "label": "Conversation finishes",
       "status": "not here",
-      "value": "failed",
       "note": "the server answered with an error, and a client that declares no views draws none of one; did not wait for the view's view_check call: the terminal draws no view; cannot press Full screen Press to try: the terminal draws no view"
     },
     {
@@ -288,7 +287,6 @@
       "id": "unreads_open_channel.answered",
       "label": "Conversation finishes",
       "status": "not here",
-      "value": "failed",
       "note": "the server answered with an error, and a client that declares no views draws none of one; cannot press Design: the terminal draws no view"
     },
     {
@@ -333,34 +331,25 @@
       "id": "reaction.called",
       "label": "Model's call reaches the server",
       "status": "works",
-      "value": "1 call(s)"
-    },
-    {
-      "id": "reaction.answered",
-      "label": "Conversation finishes",
-      "status": "fails",
-      "value": "timeout",
-      "note": "timed out waiting for the answer to React with eyes to Priya's question about the banner"
+      "value": "2 call(s)"
     },
     {
       "id": "reaction.question.1",
       "label": "Question answered: accept",
-      "status": "untested",
-      "value": "asks the person",
-      "note": "the driver could not answer accept: the question has no field Add :eyes: to the post by @priya"
+      "status": "works",
+      "value": "asks the person, answers accept"
     },
     {
       "id": "reaction.result_form",
       "label": "What the model gets back",
-      "status": "untested",
-      "note": "no tool result reached the model"
+      "status": "works",
+      "value": "structuredContent"
     },
     {
       "id": "reaction.expect.emoji_name",
       "label": "the reaction is eyes",
-      "status": "fails",
-      "value": "null",
-      "note": "want eyes"
+      "status": "works",
+      "value": "eyes"
     }
   ]
 }

@@ -45,7 +45,8 @@
     {
       "id": "connection.lists_prompts",
       "label": "Asks for the server's prompts",
-      "status": "untested"
+      "status": "untested",
+      "note": "the server does not say that it serves prompts"
     },
     {
       "id": "check_views.offered",
@@ -75,24 +76,28 @@
       "id": "check_views.view_drew",
       "label": "View draws",
       "status": "works",
-      "value": "What views can do in this app"
+      "value": "What views can do in this app",
+      "note": "shows \"What views can do in this app\""
     },
     {
       "id": "check_views.view_fits",
       "label": "View fits the width in sight",
-      "status": "works"
+      "status": "works",
+      "note": "581 of the frame's 581 px are in sight, and the content reaches 569 px"
     },
     {
       "id": "check_views.view_calls",
       "label": "View's own calls reach the server",
       "status": "works",
-      "value": "view_check"
+      "value": "view_check",
+      "note": "3 calls"
     },
     {
       "id": "host.info",
       "label": "Host, as the view meets it",
       "status": "works",
-      "value": "MCP-UI Host 1.0.0"
+      "value": "MCP-UI Host 1.0.0",
+      "note": "protocol 2026-01-26"
     },
     {
       "id": "host.declares.serverTools",
@@ -193,13 +198,15 @@
       "id": "host.csp_listed",
       "label": "A declared address's fetch gets through",
       "status": "not here",
-      "value": "connect-src"
+      "value": "connect-src",
+      "note": "the frame's policy stopped it"
     },
     {
       "id": "host.csp_listed_img",
       "label": "A declared address's image gets through",
       "status": "not here",
-      "value": "img-src"
+      "value": "img-src",
+      "note": "the frame's policy stopped it, reported after the check's row said no answer"
     },
     {
       "id": "host.policy",
@@ -263,24 +270,28 @@
       "id": "check_views_presses.view_drew",
       "label": "View draws",
       "status": "works",
-      "value": "What views can do in this app"
+      "value": "What views can do in this app",
+      "note": "shows \"What views can do in this app\", \"Open Mattermost again\""
     },
     {
       "id": "check_views_presses.view_fits",
       "label": "View fits the width in sight",
-      "status": "works"
+      "status": "works",
+      "note": "581 of the frame's 581 px are in sight, and the content reaches 569 px"
     },
     {
       "id": "check_views_presses.view_calls",
       "label": "View's own calls reach the server",
       "status": "works",
-      "value": "view_check"
+      "value": "view_check",
+      "note": "11 calls"
     },
     {
       "id": "check_views_presses.link.1",
       "label": "Link opens: Links Press to try",
       "status": "not here",
-      "value": "does not ask, opens http://mattermost:8065/"
+      "value": "does not ask, opens http://mattermost:8065/",
+      "note": "there was no question to cancel"
     },
     {
       "id": "check_views_presses.link.2",
@@ -334,17 +345,20 @@
       "id": "thread.view_drew",
       "label": "View draws",
       "status": "works",
-      "value": "Release planning"
+      "value": "Release planning",
+      "note": "shows \"moves to Thursday\", \"Docs for 2.4 are merged\""
     },
     {
       "id": "thread.view_fits",
       "label": "View fits the width in sight",
-      "status": "works"
+      "status": "works",
+      "note": "581 of the frame's 581 px are in sight, and the content reaches 427 px"
     },
     {
       "id": "thread.view_calls",
       "label": "View's own calls reach the server",
-      "status": "untested"
+      "status": "untested",
+      "note": "the view made no call of its own"
     },
     {
       "id": "unreads.offered",
@@ -374,17 +388,20 @@
       "id": "unreads.view_drew",
       "label": "View draws",
       "status": "works",
-      "value": "Channels"
+      "value": "Channels",
+      "note": "shows \"Design\", \"Release planning\""
     },
     {
       "id": "unreads.view_fits",
       "label": "View fits the width in sight",
-      "status": "works"
+      "status": "works",
+      "note": "581 of the frame's 581 px are in sight, and the content reaches 569 px"
     },
     {
       "id": "unreads.view_calls",
       "label": "View's own calls reach the server",
-      "status": "untested"
+      "status": "untested",
+      "note": "the view made no call of its own"
     },
     {
       "id": "unreads_open_channel.offered",
@@ -414,18 +431,21 @@
       "id": "unreads_open_channel.view_drew",
       "label": "View draws",
       "status": "works",
-      "value": "Channels"
+      "value": "Channels",
+      "note": "shows \"Should the 2.4 banner still say beta?\""
     },
     {
       "id": "unreads_open_channel.view_fits",
       "label": "View fits the width in sight",
-      "status": "works"
+      "status": "works",
+      "note": "581 of the frame's 581 px are in sight, and the content reaches 569 px"
     },
     {
       "id": "unreads_open_channel.view_calls",
       "label": "View's own calls reach the server",
       "status": "works",
-      "value": "view_action"
+      "value": "view_action",
+      "note": "1 call"
     },
     {
       "id": "reaction.offered",
