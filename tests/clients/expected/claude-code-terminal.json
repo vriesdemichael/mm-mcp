@@ -1,0 +1,366 @@
+{
+  "client": "claude-code",
+  "version": "2.1.337",
+  "surface": "terminal",
+  "mode": "ANTHROPIC_BASE_URL gateway, placeholder key, scripted Anthropic Messages",
+  "checks": [
+    {
+      "id": "connection.initialize",
+      "label": "Client starts the server",
+      "status": "works",
+      "value": "claude-code 2.1.337"
+    },
+    {
+      "id": "connection.protocol",
+      "label": "Protocol version",
+      "status": "works",
+      "value": "2026-07-28"
+    },
+    {
+      "id": "connection.declares_views",
+      "label": "Declares MCP Apps views",
+      "status": "not here"
+    },
+    {
+      "id": "connection.declares_elicitation_form",
+      "label": "Declares questions to the person, as a form",
+      "status": "works"
+    },
+    {
+      "id": "connection.declares_elicitation_url",
+      "label": "Declares questions to the person, at an address",
+      "status": "works"
+    },
+    {
+      "id": "connection.lists_resources",
+      "label": "Asks for the server's resources",
+      "status": "works"
+    },
+    {
+      "id": "connection.lists_resource_templates",
+      "label": "Asks for the server's resource templates",
+      "status": "not here"
+    },
+    {
+      "id": "connection.lists_prompts",
+      "label": "Asks for the server's prompts",
+      "status": "untested",
+      "note": "the server does not say that it serves prompts"
+    },
+    {
+      "id": "check_views.offered",
+      "label": "Model is offered the tool",
+      "status": "works",
+      "value": "mcp__mattermost__check_views"
+    },
+    {
+      "id": "check_views.called",
+      "label": "Model's call reaches the server",
+      "status": "works",
+      "value": "1 call(s)"
+    },
+    {
+      "id": "check_views.result_form",
+      "label": "What the model gets back",
+      "status": "works",
+      "value": "text, the expected error",
+      "note": "Nothing was shown: this MCP client renders no MCP Apps views, so there is nothin"
+    },
+    {
+      "id": "check_views.view_read",
+      "label": "Client reads the view's page",
+      "status": "not here",
+      "value": "ui://mm-mcp/check",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "check_views.view_drew",
+      "label": "View draws",
+      "status": "not here",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "check_views.view_fits",
+      "label": "View fits the width in sight",
+      "status": "not here",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "check_views.view_calls",
+      "label": "View's own calls reach the server",
+      "status": "not here",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "check_views.page_report",
+      "label": "View's report reaches the server",
+      "status": "not here",
+      "note": "the client never read a view's page; did not wait for the view's view_check call: the terminal draws no view"
+    },
+    {
+      "id": "check_views_presses.offered",
+      "label": "Model is offered the tool",
+      "status": "works",
+      "value": "mcp__mattermost__check_views"
+    },
+    {
+      "id": "check_views_presses.called",
+      "label": "Model's call reaches the server",
+      "status": "works",
+      "value": "1 call(s)"
+    },
+    {
+      "id": "check_views_presses.answered",
+      "label": "Conversation finishes",
+      "status": "not here",
+      "value": "failed",
+      "note": "the server answered with an error, and a client that declares no views draws none of one; did not wait for the view's view_check call: the terminal draws no view; cannot press Full screen Press to try: the terminal draws no view"
+    },
+    {
+      "id": "check_views_presses.result_form",
+      "label": "What the model gets back",
+      "status": "works",
+      "value": "text, the expected error",
+      "note": "Nothing was shown: this MCP client renders no MCP Apps views, so there is nothin"
+    },
+    {
+      "id": "check_views_presses.view_read",
+      "label": "Client reads the view's page",
+      "status": "not here",
+      "value": "ui://mm-mcp/check",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "check_views_presses.view_drew",
+      "label": "View draws",
+      "status": "not here",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "check_views_presses.view_fits",
+      "label": "View fits the width in sight",
+      "status": "not here",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "check_views_presses.view_calls",
+      "label": "View's own calls reach the server",
+      "status": "not here",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "check_views_presses.link.1",
+      "label": "Link opens: Links Press to try",
+      "status": "not here",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "check_views_presses.link.2",
+      "label": "Link opens: Open Mattermost again",
+      "status": "not here",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "check_views_presses.page_report",
+      "label": "View's report reaches the server",
+      "status": "not here",
+      "note": "the client never read a view's page; did not wait for the view's view_check call: the terminal draws no view; cannot press Full screen Press to try: the terminal draws no view"
+    },
+    {
+      "id": "diagnose.offered",
+      "label": "Model is offered the tool",
+      "status": "works",
+      "value": "mcp__mattermost__diagnose"
+    },
+    {
+      "id": "diagnose.called",
+      "label": "Model's call reaches the server",
+      "status": "works",
+      "value": "1 call(s)"
+    },
+    {
+      "id": "diagnose.result_form",
+      "label": "What the model gets back",
+      "status": "works",
+      "value": "structuredContent"
+    },
+    {
+      "id": "thread.offered",
+      "label": "Model is offered the tool",
+      "status": "works",
+      "value": "mcp__mattermost__show"
+    },
+    {
+      "id": "thread.called",
+      "label": "Model's call reaches the server",
+      "status": "works",
+      "value": "1 call(s)"
+    },
+    {
+      "id": "thread.result_form",
+      "label": "What the model gets back",
+      "status": "works",
+      "value": "text, the expected error",
+      "note": "Nothing was shown: this MCP client renders no MCP Apps views. Give the person wh"
+    },
+    {
+      "id": "thread.view_read",
+      "label": "Client reads the view's page",
+      "status": "not here",
+      "value": "ui://mm-mcp/view",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "thread.view_drew",
+      "label": "View draws",
+      "status": "not here",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "thread.view_fits",
+      "label": "View fits the width in sight",
+      "status": "not here",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "thread.view_calls",
+      "label": "View's own calls reach the server",
+      "status": "not here",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "unreads.offered",
+      "label": "Model is offered the tool",
+      "status": "works",
+      "value": "mcp__mattermost__show"
+    },
+    {
+      "id": "unreads.called",
+      "label": "Model's call reaches the server",
+      "status": "works",
+      "value": "1 call(s)"
+    },
+    {
+      "id": "unreads.result_form",
+      "label": "What the model gets back",
+      "status": "works",
+      "value": "text, the expected error",
+      "note": "Nothing was shown: this MCP client renders no MCP Apps views. Give the person wh"
+    },
+    {
+      "id": "unreads.view_read",
+      "label": "Client reads the view's page",
+      "status": "not here",
+      "value": "ui://mm-mcp/view",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "unreads.view_drew",
+      "label": "View draws",
+      "status": "not here",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "unreads.view_fits",
+      "label": "View fits the width in sight",
+      "status": "not here",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "unreads.view_calls",
+      "label": "View's own calls reach the server",
+      "status": "not here",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "unreads_open_channel.offered",
+      "label": "Model is offered the tool",
+      "status": "works",
+      "value": "mcp__mattermost__show"
+    },
+    {
+      "id": "unreads_open_channel.called",
+      "label": "Model's call reaches the server",
+      "status": "works",
+      "value": "1 call(s)"
+    },
+    {
+      "id": "unreads_open_channel.answered",
+      "label": "Conversation finishes",
+      "status": "not here",
+      "value": "failed",
+      "note": "the server answered with an error, and a client that declares no views draws none of one; cannot press Design: the terminal draws no view"
+    },
+    {
+      "id": "unreads_open_channel.result_form",
+      "label": "What the model gets back",
+      "status": "works",
+      "value": "text, the expected error",
+      "note": "Nothing was shown: this MCP client renders no MCP Apps views. Give the person wh"
+    },
+    {
+      "id": "unreads_open_channel.view_read",
+      "label": "Client reads the view's page",
+      "status": "not here",
+      "value": "ui://mm-mcp/view",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "unreads_open_channel.view_drew",
+      "label": "View draws",
+      "status": "not here",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "unreads_open_channel.view_fits",
+      "label": "View fits the width in sight",
+      "status": "not here",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "unreads_open_channel.view_calls",
+      "label": "View's own calls reach the server",
+      "status": "not here",
+      "note": "the server answered with an error, and a client that declares no views draws none of one"
+    },
+    {
+      "id": "reaction.offered",
+      "label": "Model is offered the tool",
+      "status": "works",
+      "value": "mcp__mattermost__add_reaction"
+    },
+    {
+      "id": "reaction.called",
+      "label": "Model's call reaches the server",
+      "status": "works",
+      "value": "1 call(s)"
+    },
+    {
+      "id": "reaction.answered",
+      "label": "Conversation finishes",
+      "status": "fails",
+      "value": "timeout",
+      "note": "timed out waiting for the answer to React with eyes to Priya's question about the banner"
+    },
+    {
+      "id": "reaction.question.1",
+      "label": "Question answered: accept",
+      "status": "untested",
+      "value": "asks the person",
+      "note": "the driver could not answer accept: the question has no field Add :eyes: to the post by @priya"
+    },
+    {
+      "id": "reaction.result_form",
+      "label": "What the model gets back",
+      "status": "untested",
+      "note": "no tool result reached the model"
+    },
+    {
+      "id": "reaction.expect.emoji_name",
+      "label": "the reaction is eyes",
+      "status": "fails",
+      "value": "null",
+      "note": "want eyes"
+    }
+  ]
+}

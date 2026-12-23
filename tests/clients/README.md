@@ -18,6 +18,8 @@ The harness's pages for agents describe every file, field and check. Read them a
 
 `check_views` is the scenario that matters most: its page measures what the client lets a view do (ADR-039), and the harness reads its report into the rows "What the host lets a view do". `reaction` calls `add_reaction`, which asks the person first; the driver ticks the box and accepts.
 
+Some errors are the right answer, and `expect_error` says which, so their rows read `works`. A scenario that shows a view expects "Nothing was shown" from a client that declares no views, and `reaction` expects "add_reaction did not run" once the question was closed or declined, as `claude -p` closes it.
+
 Each message is written as a person would type it, and the model answers in a sentence, so the screenshot a run takes of each conversation reads as a person's. The words are how the scripted model finds the call, so two messages that do different things never share their words.
 
 ## Running a client
@@ -38,13 +40,12 @@ A local run reaches the scene on another instance than CI does, whose posts have
 
 ## Rows that do not work, and why
 
-An expected file keeps each check's status and value, but not the record's note on why ([mcp-client-tests#124](https://github.com/vriesdemichael/mcp-client-tests/issues/124)). These rows do not read `works`, and none of them is a fault in mm-mcp:
+An expected file accepted on v0.5.0 or later keeps each check's note, which says why the row reads as it does; one accepted earlier has none until it is accepted again. These rows do not read `works`, and none of them is a fault in mm-mcp:
 
 | Rows | Client | Why |
 |---|---|---|
-| `result_form` of every scenario that shows a view | Claude Code's CLI, Claude Desktop | Neither draws views in the mode the harness runs. `show` and `check_views` answer with an error that says nothing was shown, so the model answers in words. They answer with an error because a result without the `structuredContent` that they declare is refused ([mcp-client-tests#125](https://github.com/vriesdemichael/mcp-client-tests/issues/125)). |
-| `answered` of `check_views` and `check_views_presses`, `timeout` | Claude Desktop | Its driver waits 90 s for the view's report from a view that the app never draws ([mcp-client-tests#126](https://github.com/vriesdemichael/mcp-client-tests/issues/126)). |
-| `reaction.expect.emoji_name`, and the CLI's `reaction.result_form` | Claude Code's CLI, Claude Desktop | `claude -p` closes mm-mcp's question, and Claude Desktop's gateway mode declares no form to ask it in, so `add_reaction` does not run, as it must not without a yes. |
+| `reaction.expect.emoji_name` | Claude Desktop | Its gateway mode declares no form to ask mm-mcp's question in, so mm-mcp refuses `add_reaction` before anyone is asked, as it must without a yes. No question was closed, so `declined` does not apply. |
+| `reaction.answered`, `question.1`, `result_form` and `expect.emoji_name` | Claude Code's terminal | The terminal shows mm-mcp's question, but the harness's driver reads a field's name only up to the last `: ` on its line, so "Add :eyes: to the post by @priya" reads as "Add :eyes", and it never finds the box to tick. |
 | `host.csp_listed` and `host.csp_listed_img`, `mixed content`; `host.policy`; and the link presses | Codex | The stack serves Mattermost over `http`. Codex shows a view in an `https` frame, which blocks the fetch as mixed content and asks for the picture at the `https` address, and the check says so. What the app approved then cannot be seen, so the policy is untested. Codex hands an `http` link to the system's browser, which the container does not have (ADR-041). |
 
 ## Accepting a change
