@@ -15,7 +15,8 @@
         } },
         { "await_view_call": { "tool": "view_check", "argument": "report" } }
       ],
-      "expect_view_text": ["What views can do in this app"]
+      "expect_view_text": ["What views can do in this app"],
+      "expect_error": { "without_views": "Nothing was shown" }
     },
     {
       "name": "check_views_presses",
@@ -37,7 +38,8 @@
         { "press": { "button": "Open Mattermost again", "view_text": "What views can do in this app", "link": "open" } },
         { "await_view_call": { "tool": "view_check", "argument": "report" } }
       ],
-      "expect_view_text": ["What views can do in this app", "Open Mattermost again"]
+      "expect_view_text": ["What views can do in this app", "Open Mattermost again"],
+      "expect_error": { "without_views": "Nothing was shown" }
     },
     {
       "name": "diagnose",
@@ -63,7 +65,8 @@
           "answer": "Here is the thread."
         } }
       ],
-      "expect_view_text": ["moves to Thursday", "Docs for 2.4 are merged"]
+      "expect_view_text": ["moves to Thursday", "Docs for 2.4 are merged"],
+      "expect_error": { "without_views": "Nothing was shown" }
     },
     {
       "name": "unreads",
@@ -77,7 +80,8 @@
           "answer": "Here is what you have not read."
         } }
       ],
-      "expect_view_text": ["Design", "Release planning"]
+      "expect_view_text": ["Design", "Release planning"],
+      "expect_error": { "without_views": "Nothing was shown" }
     },
     {
       "name": "unreads_open_channel",
@@ -93,7 +97,8 @@
         { "press": { "button": "Design", "view_text": "Release planning" } },
         { "await_view_call": { "tool": "view_action", "argument": "action" } }
       ],
-      "expect_view_text": ["Should the 2.4 banner still say beta?"]
+      "expect_view_text": ["Should the 2.4 banner still say beta?"],
+      "expect_error": { "without_views": "Nothing was shown" }
     },
     {
       "name": "reaction",
@@ -110,7 +115,8 @@
       ],
       "expect": [
         { "label": "the reaction is eyes", "path": "emoji_name", "equals": "eyes" }
-      ]
+      ],
+      "expect_error": { "declined": "add_reaction did not run" }
     }
   ]
 }
