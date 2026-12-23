@@ -20,7 +20,8 @@
       "id": "connection.declares_views",
       "label": "Declares MCP Apps views",
       "status": "works",
-      "value": "{\"mimeTypes\":[\"text/html;profile=mcp-app\",\"text/html+skybridge\"]}"
+      "value": "{\"mimeTypes\":[\"text/html;profile=mcp-app\",\"text/html+skybridge\"]}",
+      "note": "7 of 10 server processes were told of them"
     },
     {
       "id": "connection.declares_elicitation_form",
@@ -45,7 +46,8 @@
     {
       "id": "connection.lists_prompts",
       "label": "Asks for the server's prompts",
-      "status": "untested"
+      "status": "untested",
+      "note": "the server does not say that it serves prompts"
     },
     {
       "id": "check_views.offered",
@@ -63,7 +65,8 @@
       "id": "check_views.result_form",
       "label": "What the model gets back",
       "status": "works",
-      "value": "whole result"
+      "value": "whole result",
+      "note": "content and structuredContent, as the code-mode script returned them"
     },
     {
       "id": "check_views.view_read",
@@ -75,24 +78,28 @@
       "id": "check_views.view_drew",
       "label": "View draws",
       "status": "works",
-      "value": "What views can do in this app"
+      "value": "What views can do in this app",
+      "note": "shows \"What views can do in this app\""
     },
     {
       "id": "check_views.view_fits",
       "label": "View fits the width in sight",
-      "status": "works"
+      "status": "works",
+      "note": "734 of the frame's 734 px are in sight, and the content reaches 722 px"
     },
     {
       "id": "check_views.view_calls",
       "label": "View's own calls reach the server",
       "status": "works",
-      "value": "view_check"
+      "value": "view_check",
+      "note": "3 calls"
     },
     {
       "id": "host.info",
       "label": "Host, as the view meets it",
       "status": "works",
-      "value": "chatgpt 26.1204.51411"
+      "value": "chatgpt 26.1204.51411",
+      "note": "protocol 2026-01-26"
     },
     {
       "id": "host.declares.serverTools",
@@ -195,18 +202,21 @@
       "id": "host.csp_listed",
       "label": "A declared address's fetch gets through",
       "status": "not here",
-      "value": "mixed content"
+      "value": "mixed content",
+      "note": "the frame's policy stopped it"
     },
     {
       "id": "host.csp_listed_img",
       "label": "A declared address's image gets through",
       "status": "not here",
-      "value": "mixed content"
+      "value": "mixed content",
+      "note": "the frame's policy stopped it"
     },
     {
       "id": "host.policy",
       "label": "The policy matches what the host approved",
-      "status": "untested"
+      "status": "untested",
+      "note": "Your Mattermost is at an http address, which the browser stops in this app's https page before its policy is asked. Serving Mattermost over https lets a view reach it."
     },
     {
       "id": "host.size",
@@ -253,7 +263,8 @@
       "id": "check_views_presses.result_form",
       "label": "What the model gets back",
       "status": "works",
-      "value": "whole result"
+      "value": "whole result",
+      "note": "content and structuredContent, as the code-mode script returned them"
     },
     {
       "id": "check_views_presses.view_read",
@@ -265,24 +276,28 @@
       "id": "check_views_presses.view_drew",
       "label": "View draws",
       "status": "works",
-      "value": "What views can do in this app"
+      "value": "What views can do in this app",
+      "note": "shows \"What views can do in this app\", \"Open Mattermost again\""
     },
     {
       "id": "check_views_presses.view_fits",
       "label": "View fits the width in sight",
-      "status": "works"
+      "status": "works",
+      "note": "734 of the frame's 734 px are in sight, and the content reaches 722 px"
     },
     {
       "id": "check_views_presses.view_calls",
       "label": "View's own calls reach the server",
       "status": "works",
-      "value": "view_check"
+      "value": "view_check",
+      "note": "11 calls"
     },
     {
       "id": "check_views_presses.link.1",
       "label": "Link opens: Links Press to try",
       "status": "not here",
-      "value": "does not ask, opens nothing"
+      "value": "does not ask, opens nothing",
+      "note": "there was no question to cancel"
     },
     {
       "id": "check_views_presses.link.2",
@@ -306,7 +321,8 @@
       "id": "diagnose.result_form",
       "label": "What the model gets back",
       "status": "works",
-      "value": "whole result"
+      "value": "whole result",
+      "note": "content and structuredContent, as the code-mode script returned them"
     },
     {
       "id": "thread.offered",
@@ -324,7 +340,8 @@
       "id": "thread.result_form",
       "label": "What the model gets back",
       "status": "works",
-      "value": "whole result"
+      "value": "whole result",
+      "note": "content and structuredContent, as the code-mode script returned them"
     },
     {
       "id": "thread.view_read",
@@ -336,17 +353,20 @@
       "id": "thread.view_drew",
       "label": "View draws",
       "status": "works",
-      "value": "Release planning"
+      "value": "Release planning",
+      "note": "shows \"moves to Thursday\", \"Docs for 2.4 are merged\""
     },
     {
       "id": "thread.view_fits",
       "label": "View fits the width in sight",
-      "status": "works"
+      "status": "works",
+      "note": "734 of the frame's 734 px are in sight, and the content reaches 450 px"
     },
     {
       "id": "thread.view_calls",
       "label": "View's own calls reach the server",
-      "status": "untested"
+      "status": "untested",
+      "note": "the view made no call of its own"
     },
     {
       "id": "unreads.offered",
@@ -364,7 +384,8 @@
       "id": "unreads.result_form",
       "label": "What the model gets back",
       "status": "works",
-      "value": "whole result"
+      "value": "whole result",
+      "note": "content and structuredContent, as the code-mode script returned them"
     },
     {
       "id": "unreads.view_read",
@@ -376,17 +397,20 @@
       "id": "unreads.view_drew",
       "label": "View draws",
       "status": "works",
-      "value": "Channels"
+      "value": "Channels",
+      "note": "shows \"Design\", \"Release planning\""
     },
     {
       "id": "unreads.view_fits",
       "label": "View fits the width in sight",
-      "status": "works"
+      "status": "works",
+      "note": "734 of the frame's 734 px are in sight, and the content reaches 722 px"
     },
     {
       "id": "unreads.view_calls",
       "label": "View's own calls reach the server",
-      "status": "untested"
+      "status": "untested",
+      "note": "the view made no call of its own"
     },
     {
       "id": "unreads_open_channel.offered",
@@ -404,7 +428,8 @@
       "id": "unreads_open_channel.result_form",
       "label": "What the model gets back",
       "status": "works",
-      "value": "whole result"
+      "value": "whole result",
+      "note": "content and structuredContent, as the code-mode script returned them"
     },
     {
       "id": "unreads_open_channel.view_read",
@@ -416,18 +441,21 @@
       "id": "unreads_open_channel.view_drew",
       "label": "View draws",
       "status": "works",
-      "value": "Channels"
+      "value": "Channels",
+      "note": "shows \"Should the 2.4 banner still say beta?\""
     },
     {
       "id": "unreads_open_channel.view_fits",
       "label": "View fits the width in sight",
-      "status": "works"
+      "status": "works",
+      "note": "734 of the frame's 734 px are in sight, and the content reaches 722 px"
     },
     {
       "id": "unreads_open_channel.view_calls",
       "label": "View's own calls reach the server",
       "status": "works",
-      "value": "view_action"
+      "value": "view_action",
+      "note": "1 call"
     },
     {
       "id": "reaction.offered",
@@ -451,7 +479,8 @@
       "id": "reaction.result_form",
       "label": "What the model gets back",
       "status": "works",
-      "value": "whole result"
+      "value": "whole result",
+      "note": "content and structuredContent, as the code-mode script returned them"
     },
     {
       "id": "reaction.expect.emoji_name",

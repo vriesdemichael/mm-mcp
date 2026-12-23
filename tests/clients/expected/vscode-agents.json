@@ -45,7 +45,8 @@
     {
       "id": "connection.lists_prompts",
       "label": "Asks for the server's prompts",
-      "status": "untested"
+      "status": "untested",
+      "note": "the server does not say that it serves prompts"
     },
     {
       "id": "check_views.offered",
@@ -75,24 +76,28 @@
       "id": "check_views.view_drew",
       "label": "View draws",
       "status": "works",
-      "value": "What views can do in this app"
+      "value": "What views can do in this app",
+      "note": "shows \"What views can do in this app\""
     },
     {
       "id": "check_views.view_fits",
       "label": "View fits the width in sight",
-      "status": "works"
+      "status": "works",
+      "note": "878 of the frame's 878 px are in sight, and the content reaches 866 px"
     },
     {
       "id": "check_views.view_calls",
       "label": "View's own calls reach the server",
       "status": "works",
-      "value": "view_check"
+      "value": "view_check",
+      "note": "3 calls"
     },
     {
       "id": "host.info",
       "label": "Host, as the view meets it",
       "status": "works",
-      "value": "Visual Studio Code 1.150.0"
+      "value": "Visual Studio Code 1.150.0",
+      "note": "protocol 2026-01-26"
     },
     {
       "id": "host.declares.serverTools",
@@ -209,7 +214,8 @@
     {
       "id": "host.size",
       "label": "The frame follows the view's height",
-      "status": "partly"
+      "status": "partly",
+      "note": "It stops at 675, and the view scrolls inside."
     },
     {
       "id": "host.sees.buttons",
@@ -227,13 +233,15 @@
       "id": "host.sees.links",
       "label": "A person sees: links",
       "status": "untested",
-      "value": "offered"
+      "value": "offered",
+      "note": "the host offers it, and only a press tries it"
     },
     {
       "id": "host.sees.fullscreen",
       "label": "A person sees: full screen",
       "status": "untested",
-      "value": "offered"
+      "value": "offered",
+      "note": "the host offers it, and only a press tries it"
     },
     {
       "id": "check_views_presses.offered",
@@ -263,18 +271,21 @@
       "id": "check_views_presses.view_drew",
       "label": "View draws",
       "status": "works",
-      "value": "What views can do in this app"
+      "value": "What views can do in this app",
+      "note": "shows \"What views can do in this app\", \"Open Mattermost again\""
     },
     {
       "id": "check_views_presses.view_fits",
       "label": "View fits the width in sight",
-      "status": "works"
+      "status": "works",
+      "note": "878 of the frame's 878 px are in sight, and the content reaches 866 px"
     },
     {
       "id": "check_views_presses.view_calls",
       "label": "View's own calls reach the server",
       "status": "works",
-      "value": "view_check"
+      "value": "view_check",
+      "note": "11 calls"
     },
     {
       "id": "check_views_presses.link.1",
@@ -334,17 +345,20 @@
       "id": "thread.view_drew",
       "label": "View draws",
       "status": "works",
-      "value": "Release planning"
+      "value": "Release planning",
+      "note": "shows \"moves to Thursday\", \"Docs for 2.4 are merged\""
     },
     {
       "id": "thread.view_fits",
       "label": "View fits the width in sight",
-      "status": "works"
+      "status": "works",
+      "note": "878 of the frame's 878 px are in sight, and the content reaches 482 px"
     },
     {
       "id": "thread.view_calls",
       "label": "View's own calls reach the server",
-      "status": "untested"
+      "status": "untested",
+      "note": "the view made no call of its own"
     },
     {
       "id": "unreads.offered",
@@ -374,17 +388,20 @@
       "id": "unreads.view_drew",
       "label": "View draws",
       "status": "works",
-      "value": "Channels"
+      "value": "Channels",
+      "note": "shows \"Design\", \"Release planning\""
     },
     {
       "id": "unreads.view_fits",
       "label": "View fits the width in sight",
-      "status": "works"
+      "status": "works",
+      "note": "878 of the frame's 878 px are in sight, and the content reaches 866 px"
     },
     {
       "id": "unreads.view_calls",
       "label": "View's own calls reach the server",
-      "status": "untested"
+      "status": "untested",
+      "note": "the view made no call of its own"
     },
     {
       "id": "unreads_open_channel.offered",
@@ -414,18 +431,21 @@
       "id": "unreads_open_channel.view_drew",
       "label": "View draws",
       "status": "works",
-      "value": "Channels"
+      "value": "Channels",
+      "note": "shows \"Should the 2.4 banner still say beta?\""
     },
     {
       "id": "unreads_open_channel.view_fits",
       "label": "View fits the width in sight",
-      "status": "works"
+      "status": "works",
+      "note": "878 of the frame's 878 px are in sight, and the content reaches 866 px"
     },
     {
       "id": "unreads_open_channel.view_calls",
       "label": "View's own calls reach the server",
       "status": "works",
-      "value": "view_action"
+      "value": "view_action",
+      "note": "1 call"
     },
     {
       "id": "reaction.offered",

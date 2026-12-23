@@ -113,7 +113,6 @@
       "id": "check_views_presses.answered",
       "label": "Conversation finishes",
       "status": "not here",
-      "value": "failed",
       "note": "the server answered with an error, and a client that declares no views draws none of one; did not wait for the view's view_check call: the CLI draws no view; cannot press Full screen Press to try: the CLI draws no view"
     },
     {
@@ -288,7 +287,6 @@
       "id": "unreads_open_channel.answered",
       "label": "Conversation finishes",
       "status": "not here",
-      "value": "failed",
       "note": "the server answered with an error, and a client that declares no views draws none of one; cannot press Design: the CLI draws no view"
     },
     {

@@ -113,7 +113,6 @@
       "id": "check_views_presses.answered",
       "label": "Conversation finishes",
       "status": "not here",
-      "value": "failed",
       "note": "did not wait for the view's view_check call: the server answered with an error, and a client that declares no views draws none of one; cannot press Full screen Press to try: the server answered with an error, and a client that declares no views draws none of one"
     },
     {
@@ -288,7 +287,6 @@
       "id": "unreads_open_channel.answered",
       "label": "Conversation finishes",
       "status": "not here",
-      "value": "failed",
       "note": "cannot press Design: the server answered with an error, and a client that declares no views draws none of one"
     },
     {
@@ -345,15 +343,14 @@
       "id": "reaction.result_form",
       "label": "What the model gets back",
       "status": "works",
-      "value": "other",
-      "note": "Tool call failed: add_reaction did not run, and nothing was written: it asks the"
+      "value": "text, the expected error",
+      "note": "add_reaction did not run, and nothing was written: it asks the person to confirm"
     },
     {
       "id": "reaction.expect.emoji_name",
       "label": "the reaction is eyes",
-      "status": "fails",
-      "value": "null",
-      "note": "want eyes"
+      "status": "not here",
+      "note": "the server answered with the error that the scenario expects"
     }
   ]
 }
