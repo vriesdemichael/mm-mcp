@@ -337,6 +337,33 @@ func TestACheckHoldsAReadToWhatItShouldBe(t *testing.T) {
 	}
 }
 
+// Goose hands a view every resource as text, decoding a blob and dropping it.
+// The type is right then, and what is missing is the data, which the check
+// says rather than that something else came.
+func TestACheckSaysWhenAReadOfBytesComesWithoutThem(t *testing.T) {
+	h := openHost(t)
+	asText := fixtures()
+	asText[ownPicture] = map[string]any{"mimeType": "image/png", "text": "\x89PNG"}
+	for _, fixture := range views.CheckFixtures() {
+		if fixture.Text == "" {
+			asText[fixture.URI] = map[string]any{"mimeType": fixture.MIMEType, "text": string(fixture.Blob)}
+		}
+	}
+	i := h.mountCheck(map[string]any{"resources": asText})
+	report, _ := h.reported(i)
+	h.wantStatus(report, "read_text", "works")
+	for id, want := range map[string]string{
+		"read_image":    "It answered with image/png, but without its data.",
+		"read_pdf":      "It answered with application/pdf, but without its data.",
+		"read_template": "It answered with image/png, but without its data.",
+	} {
+		h.wantStatus(report, id, "fails")
+		if got := report.Checks[id].Detail; got != want {
+			t.Errorf("%s says %q, want %q", id, got, want)
+		}
+	}
+}
+
 // A page and an answer from two builds of mm-mcp: a client kept the page for
 // its session and drew it after an update, or kept the answer and drew it
 // again with the new page when the conversation was reopened. A stamp says

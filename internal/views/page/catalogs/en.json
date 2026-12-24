@@ -80,6 +80,7 @@
   "check.press": "Try it",
   "check.read_empty": "It answered with nothing.",
   "check.read_no_address": "The result gave no address to read.",
+  "check.read_no_data": "It answered with {type}, but without its data.",
   "check.read_wrong": "It answered with something else: {type}",
   "check.refused": "The app refused it, and did not say why.",
   "check.report": "Report",
