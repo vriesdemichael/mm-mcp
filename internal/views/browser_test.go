@@ -530,6 +530,24 @@ func TestLinksOpenThroughTheHostAndARefusedOneIsShownToCopy(t *testing.T) {
 	if len(links) != 2 || links[0] != "https://chat.example.com/team/channels/town-square" || links[1] != "https://chat.example.com/team/pl/p1" {
 		t.Errorf("the links opened are %v", links)
 	}
+
+	// A host can answer that it opened an http link and open nothing, as
+	// Codex does, so the view shows that address to copy as well.
+	plain := thread()
+	plain["post"].(map[string]any)["url"] = "http://chat.example.com/team/pl/p1"
+	insecure := h.mount(showThread(map[string]any{"result": map[string]any{"content": []any{}, "structuredContent": plain}}))
+	h.click(insecure, ".time")
+	h.untilIn(insecure, "d.querySelector('.notice')")
+	if got := h.text(insecure, ".notice"); !strings.Contains(got, "If nothing opened") || !strings.Contains(got, "http://chat.example.com/team/pl/p1") {
+		t.Errorf("an http link the host opened says %q", got)
+	}
+	// By now the host has long answered the https links, which need no copy.
+	var shown bool
+	h.in(i, "return Boolean(d.querySelector('.notice'));", &shown)
+	if shown {
+		t.Errorf("an https link the host opened shows a notice: %q", h.text(i, ".notice"))
+	}
+
 	refusing := h.mount(showThread(map[string]any{"refuseLinks": true}))
 	h.click(refusing, ".time")
 	h.untilIn(refusing, "d.querySelector('.notice')")
