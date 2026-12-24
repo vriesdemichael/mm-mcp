@@ -64,7 +64,7 @@
       "label": "What the model gets back",
       "status": "works",
       "value": "text, the expected error",
-      "note": "Nothing was shown: this MCP client renders no MCP Apps views, so there is nothin"
+      "note": "Nothing was shown: this MCP client renders no MCP Apps views, so there is nothing for a view to measure."
     },
     {
       "id": "check_views.view_read",
@@ -120,7 +120,7 @@
       "label": "What the model gets back",
       "status": "works",
       "value": "text, the expected error",
-      "note": "Nothing was shown: this MCP client renders no MCP Apps views, so there is nothin"
+      "note": "Nothing was shown: this MCP client renders no MCP Apps views, so there is nothing for a view to measure."
     },
     {
       "id": "check_views_presses.view_read",
@@ -200,7 +200,7 @@
       "label": "What the model gets back",
       "status": "works",
       "value": "text, the expected error",
-      "note": "Nothing was shown: this MCP client renders no MCP Apps views. Give the person wh"
+      "note": "Nothing was shown: this MCP client renders no MCP Apps views. Give the person what they asked to see in your answer."
     },
     {
       "id": "thread.view_read",
@@ -244,7 +244,7 @@
       "label": "What the model gets back",
       "status": "works",
       "value": "text, the expected error",
-      "note": "Nothing was shown: this MCP client renders no MCP Apps views. Give the person wh"
+      "note": "Nothing was shown: this MCP client renders no MCP Apps views. Give the person what they asked to see in your answer."
     },
     {
       "id": "unreads.view_read",
@@ -294,7 +294,7 @@
       "label": "What the model gets back",
       "status": "works",
       "value": "text, the expected error",
-      "note": "Nothing was shown: this MCP client renders no MCP Apps views. Give the person wh"
+      "note": "Nothing was shown: this MCP client renders no MCP Apps views. Give the person what they asked to see in your answer."
     },
     {
       "id": "unreads_open_channel.view_read",
@@ -344,7 +344,7 @@
       "label": "What the model gets back",
       "status": "works",
       "value": "text, the expected error",
-      "note": "add_reaction did not run, and nothing was written: it asks the person to confirm"
+      "note": "add_reaction did not run, and nothing was written: it asks the person to confirm it, and this MCP client cannot show the question (it does not support form elicitation). Tell the person so. They can post from Mattermost themselves, use an…"
     },
     {
       "id": "reaction.expect.emoji_name",

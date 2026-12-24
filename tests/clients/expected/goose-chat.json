@@ -160,7 +160,8 @@
       "id": "host.resources_read",
       "label": "A view's resource reads are answered",
       "status": "partly",
-      "value": "2 of 5"
+      "value": "2 of 5",
+      "note": "read_image: It answered with something else: image/png; read_pdf: It answered with something else: application/pdf; read_template: It answered with something else: image/png"
     },
     {
       "id": "host.model_context",
