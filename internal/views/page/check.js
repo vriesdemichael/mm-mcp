@@ -256,8 +256,9 @@ function decodedSize(content) {
 }
 
 // checkRead reads a resource through the host, and holds what comes to what
-// matches says it should be.
-async function checkRead(id, uri, matches) {
+// matches says it should be. A read of bytes that comes without its blob is
+// said so: Goose hands a view every resource as text, and drops the blob.
+async function checkRead(id, uri, matches, bytes) {
   if (!uri) {
     setRow(id, "skipped", t("check.read_no_address"));
     return;
@@ -269,6 +270,8 @@ async function checkRead(id, uri, matches) {
       setRow(id, "fails", t("check.read_empty"));
     } else if (matches(content)) {
       setRow(id, "works", content.mimeType || "");
+    } else if (bytes && typeof content.blob !== "string") {
+      setRow(id, "fails", t("check.read_no_data", { type: content.mimeType || "?" }));
     } else {
       setRow(id, "fails", t("check.read_wrong", { type: content.mimeType || "?" }));
     }
@@ -286,10 +289,10 @@ function fixtureMatches(fixture) {
 
 async function checkReads() {
   await checkRead("read_page", PAGE_URI, (content) => typeof content.text === "string" && content.text.startsWith("<!doctype html>"));
-  await checkRead("read_image", FIXTURES.image.uri, fixtureMatches(FIXTURES.image));
-  await checkRead("read_text", FIXTURES.text.uri, fixtureMatches(FIXTURES.text));
-  await checkRead("read_pdf", FIXTURES.pdf.uri, fixtureMatches(FIXTURES.pdf));
-  await checkRead("read_template", state.avatar, (content) => String(content.mimeType).startsWith("image/") && decodedSize(content) > 0);
+  await checkRead("read_image", FIXTURES.image.uri, fixtureMatches(FIXTURES.image), true);
+  await checkRead("read_text", FIXTURES.text.uri, fixtureMatches(FIXTURES.text), false);
+  await checkRead("read_pdf", FIXTURES.pdf.uri, fixtureMatches(FIXTURES.pdf), true);
+  await checkRead("read_template", state.avatar, (content) => String(content.mimeType).startsWith("image/") && decodedSize(content) > 0, true);
 }
 
 async function checkToolCall() {
