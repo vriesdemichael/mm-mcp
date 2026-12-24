@@ -168,6 +168,7 @@
   "image.loading": "Loading the image…",
   "image.unavailable": "This image cannot be shown here. Open its post in Mattermost.",
   "link.copy": "This app does not open links from here. Copy it: {url}",
+  "link.unsure": "If nothing opened, copy the link: {url}",
   "markdown.image": "image",
   "markdown.image_open": "Open the image: {url}",
   "markdown.image_unseen": "An image this view cannot show",

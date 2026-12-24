@@ -116,7 +116,8 @@ function avatar(person) {
 }
 
 // openLink asks the host to open a web address. A host that refuses gets the
-// address shown, to copy.
+// address shown, to copy. So does an http address the host says it opened:
+// Codex answers that and opens nothing, as mcp-client-tests traced.
 function openLink(url) {
   if (!isWebURL(url)) return;
   if (!view.opensLinks) {
@@ -125,6 +126,7 @@ function openLink(url) {
   }
   bridge.openLink(url).then((result) => {
     if (result && result.isError) notice(t("link.copy", { url }));
+    else if (new URL(url).protocol === "http:") notice(t("link.unsure", { url }));
   }).catch(() => notice(t("link.copy", { url })));
 }
 
